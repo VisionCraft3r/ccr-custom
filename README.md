@@ -203,6 +203,60 @@ Here is a comprehensive example:
 }
 ```
 
+### 2.1. Claude Code 2.0+ Compatibility
+
+Claude Code Router is fully compatible with **Claude Code 2.0.49** and later versions. Starting from Claude Code 2.0, the `--settings` flag expects a file path instead of inline JSON. CCR automatically handles this change.
+
+#### Automatic Version Detection
+
+By default, CCR detects your Claude Code version and uses the appropriate method:
+
+- **Claude Code 2.0+**: Creates temporary settings files
+- **Claude Code 1.x**: Uses inline JSON (legacy mode)
+- **Unknown version**: Defaults to file-based approach
+
+#### Manual Configuration (Optional)
+
+You can override automatic detection in your `config.json`:
+
+```json
+{
+  "SETTINGS_MODE": "auto",
+  "CLEANUP_TEMP_SETTINGS": true
+}
+```
+
+**`SETTINGS_MODE` Options:**
+
+| Value | Description | Use Case |
+|-------|-------------|----------|
+| `"auto"` | Automatically detect version (default) | Recommended for all users |
+| `"file"` | Force file-based settings | Claude Code 2.0+, or if auto-detection fails |
+| `"inline"` | Force inline JSON settings | Claude Code 1.x, or testing backward compatibility |
+| `"env-only"` | Skip --settings flag entirely | Troubleshooting, minimal setup |
+
+**`CLEANUP_TEMP_SETTINGS` Options:**
+
+| Value | Description |
+|-------|-------------|
+| `true` (default) | Automatically delete temp files after execution |
+| `false` | Keep temp files for debugging (in `/tmp` or `%TEMP%`) |
+
+#### Troubleshooting
+
+**Status line not appearing?**
+
+1. Check that `StatusLine.enabled: true` in your config
+2. Verify Claude Code version: `claude --version`
+3. Try forcing file mode: `"SETTINGS_MODE": "file"`
+4. Check CCR logs: `tail -f ~/.claude-code-router/claude-code-router.log`
+
+**"Failed to create temp settings file" error?**
+
+- Ensure `/tmp` (or `%TEMP%` on Windows) is writable
+- Check disk space: `df -h /tmp`
+- Try env-only mode: `"SETTINGS_MODE": "env-only"`
+
 ### 3. Running Claude Code with the Router
 
 Start Claude Code using the router:
