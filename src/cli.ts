@@ -29,6 +29,7 @@ Commands:
   statusline    Integrated statusline
   code          Execute claude command
   model         Interactive model selection and configuration
+  project       Manage projects and agents
   activate      Output environment variables for shell integration
   ui            Open the web UI in browser
   -v, version   Show version information
@@ -118,6 +119,55 @@ async function main() {
     // ADD THIS CASE
     case "model":
       await runModelSelector();
+      break;
+    case "project":
+      const subCommand = process.argv[3];
+      if (subCommand === "add") {
+        const path = process.argv[4] || ".";
+        try {
+          const project = await projectManager.addProject(path);
+          console.log(`Project added: ${project.name} (${project.id})`);
+          console.log(`Path: ${project.path}`);
+          console.log(`Agents found: ${Object.keys(project.agents).length}`);
+        } catch (e: any) {
+          console.error(`Failed to add project: ${e.message}`);
+          process.exit(1);
+        }
+      } else if (subCommand === "list") {
+        try {
+          const projects = await projectManager.getProjects();
+          if (projects.length === 0) {
+            console.log("No projects found.");
+          } else {
+            console.log("Projects:");
+            for (const p of projects) {
+              console.log(`- ${p.name} (${p.id})`);
+              console.log(`  Path: ${p.path}`);
+              console.log(`  Agents: ${Object.keys(p.agents).length}`);
+            }
+          }
+        } catch (e: any) {
+          console.error(`Failed to list projects: ${e.message}`);
+          process.exit(1);
+        }
+      } else if (subCommand === "scan") {
+        const idOrPath = process.argv[4];
+        if (!idOrPath) {
+            console.error("Usage: ccr project scan <project-id>");
+            process.exit(1);
+        }
+        try {
+            // For now, assume ID. If needed, implement search by path/name
+            const project = await projectManager.scanProject(idOrPath);
+            console.log(`Project scanned: ${project.name}`);
+            console.log(`Agents: ${Object.keys(project.agents).length}`);
+        } catch(e: any) {
+            console.error(`Failed to scan project: ${e.message}`);
+            process.exit(1);
+        }
+      } else {
+        console.log("Usage: ccr project [add <path> | list | scan <id>]");
+      }
       break;
     case "activate":
     case "env":

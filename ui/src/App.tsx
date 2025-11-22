@@ -5,12 +5,13 @@ import { SettingsDialog } from "@/components/SettingsDialog";
 import { Transformers } from "@/components/Transformers";
 import { Providers } from "@/components/Providers";
 import { Router } from "@/components/Router";
+import { Projects } from "@/components/Projects"; // Import Projects
 import { JsonEditor } from "@/components/JsonEditor";
 import { LogViewer } from "@/components/LogViewer";
 import { Button } from "@/components/ui/button";
 import { useConfig } from "@/components/ConfigProvider";
 import { api } from "@/lib/api";
-import { Settings, Languages, Save, RefreshCw, FileJson, CircleArrowUp, FileText } from "lucide-react";
+import { Settings, Languages, Save, RefreshCw, FileJson, CircleArrowUp, FileText, LayoutDashboard, FolderGit2 } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -34,6 +35,7 @@ function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isJsonEditorOpen, setIsJsonEditorOpen] = useState(false);
   const [isLogViewerOpen, setIsLogViewerOpen] = useState(false);
+  const [isProjectsOpen, setIsProjectsOpen] = useState(false); // State for Projects view
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null);
   // 版本检查状态
@@ -272,6 +274,9 @@ function App() {
       <header className="flex h-16 items-center justify-between border-b bg-white px-6">
         <h1 className="text-xl font-semibold text-gray-800">{t('app.title')}</h1>
         <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" onClick={() => setIsProjectsOpen(!isProjectsOpen)} className={`transition-all-ease hover:scale-110 ${isProjectsOpen ? 'bg-gray-100' : ''}`}>
+            <FolderGit2 className="h-5 w-5" />
+          </Button>
           <Button variant="ghost" size="icon" onClick={() => setIsSettingsOpen(true)} className="transition-all-ease hover:scale-110">
             <Settings className="h-5 w-5" />
           </Button>
@@ -337,17 +342,25 @@ function App() {
         </div>
       </header>
       <main className="flex h-[calc(100vh-4rem)] gap-4 p-4 overflow-hidden">
-        <div className="w-3/5">
-          <Providers />
-        </div>
-        <div className="flex w-2/5 flex-col gap-4">
-          <div className="h-3/5">
-            <Router />
+        {isProjectsOpen ? (
+          <div className="w-full h-full overflow-auto">
+            <Projects />
           </div>
-          <div className="flex-1 overflow-hidden">
-            <Transformers />
-          </div>
-        </div>
+        ) : (
+          <>
+            <div className="w-3/5">
+              <Providers />
+            </div>
+            <div className="flex w-2/5 flex-col gap-4">
+              <div className="h-3/5">
+                <Router />
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <Transformers />
+              </div>
+            </div>
+          </>
+        )}
       </main>
       <SettingsDialog isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
       <JsonEditor 

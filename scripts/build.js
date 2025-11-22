@@ -9,11 +9,11 @@ console.log('Building Claude Code Router...');
 try {
   // Build the main CLI application
   console.log('Building CLI application...');
-  execSync('esbuild src/cli.ts --bundle --platform=node --outfile=dist/cli.js', { stdio: 'inherit' });
+  execSync('npx esbuild src/cli.ts --bundle --platform=node --packages=external --outfile=dist/cli.js', { stdio: 'inherit' });
   
   // Copy the tiktoken WASM file
   console.log('Copying tiktoken WASM file...');
-  execSync('shx cp node_modules/tiktoken/tiktoken_bg.wasm dist/tiktoken_bg.wasm', { stdio: 'inherit' });
+  execSync('npx shx cp node_modules/tiktoken/tiktoken_bg.wasm dist/tiktoken_bg.wasm', { stdio: 'inherit' });
   
   // Build the UI
   console.log('Building UI...');
@@ -26,7 +26,7 @@ try {
   
   // Copy the built UI index.html to dist
   console.log('Copying UI build artifacts...');
-  execSync('shx cp ui/dist/index.html dist/index.html', { stdio: 'inherit' });
+  execSync('npx shx cp ui/dist/index.html dist/index.html', { stdio: 'inherit' });
   
   console.log('Build completed successfully!');
 } catch (error) {
