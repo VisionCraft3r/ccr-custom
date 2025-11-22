@@ -6,6 +6,7 @@ import fastifyStatic from "@fastify/static";
 import { readdirSync, statSync, readFileSync, writeFileSync, existsSync } from "fs";
 import { homedir } from "os";
 import {calculateTokenCount} from "./utils/router";
+import { projectManager } from "./utils/projectManager";
 
 export const createServer = (config: any): Server => {
   const server = new Server(config);
@@ -195,6 +196,66 @@ export const createServer = (config: any): Server => {
     } catch (error) {
       console.error("Failed to clear logs:", error);
       reply.status(500).send({ error: "Failed to clear logs" });
+    }
+  });
+
+  // Projects API
+  server.app.get("/api/projects", async (req, reply) => {
+    try {
+      const projects = await projectManager.getProjects();
+      return projects;
+    } catch (error: any) {
+      console.error("Failed to get projects:", error);
+      reply.status(500).send({ error: "Failed to get projects" });
+    }
+  });
+
+  server.app.post("/api/projects", async (req, reply) => {
+    try {
+      const { path } = req.body as { path: string };
+      if (!path) {
+        reply.status(400).send({ error: "Path is required" });
+        return;
+      }
+      const project = await projectManager.addProject(path);
+      return project;
+    } catch (error: any) {
+      console.error("Failed to add project:", error);
+      reply.status(500).send({ error: error.message });
+    }
+  });
+
+  server.app.delete("/api/projects/:id", async (req, reply) => {
+    try {
+      const { id } = req.params as { id: string };
+      await projectManager.removeProject(id);
+      return { success: true };
+    } catch (error: any) {
+      console.error("Failed to remove project:", error);
+      reply.status(500).send({ error: "Failed to remove project" });
+    }
+  });
+
+  server.app.post("/api/projects/:id/scan", async (req, reply) => {
+    try {
+      const { id } = req.params as { id: string };
+      const project = await projectManager.scanProject(id);
+      return project;
+    } catch (error: any) {
+      console.error("Failed to scan project:", error);
+      reply.status(500).send({ error: error.message });
+    }
+  });
+
+  server.app.post("/api/projects/:id/agents/:agentId/model", async (req, reply) => {
+    try {
+      const { id, agentId } = req.params as { id: string; agentId: string };
+      const { model } = req.body as { model: string };
+      await projectManager.setAgentModel(id, agentId, model);
+      return { success: true };
+    } catch (error: any) {
+      console.error("Failed to set agent model:", error);
+      reply.status(500).send({ error: "Failed to set agent model" });
     }
   });
 

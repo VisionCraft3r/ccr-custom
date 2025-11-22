@@ -10,6 +10,7 @@ import { opendir, stat } from "fs/promises";
 import { join } from "path";
 import { CLAUDE_PROJECTS_DIR, HOME_DIR } from "../constants";
 import { LRUCache } from "lru-cache";
+import { projectManager } from "./projectManager";
 
 const enc = get_encoding("cl100k_base");
 
@@ -176,6 +177,57 @@ const getUseModel = async (
     req.log.info(`Using think model for ${req.body.thinking}`);
     return Router.think;
   }
+
+  // Check for CCR-AGENT-ID in system prompt or recent messages
+  let agentId: string | undefined;
+
+  // Check system prompt
+  if (req.body.system && Array.isArray(req.body.system)) {
+    for (const sysMsg of req.body.system) {
+      if (sysMsg.type === 'text' && sysMsg.text) {
+        const match = sysMsg.text.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
+        if (match) {
+          agentId = match[1];
+          break;
+        }
+      }
+    }
+  }
+
+  // Check messages (reverse order to get the active one)
+  if (!agentId && req.body.messages && Array.isArray(req.body.messages)) {
+    for (let i = req.body.messages.length - 1; i >= 0; i--) {
+      const msg = req.body.messages[i];
+      if (typeof msg.content === 'string') {
+        const match = msg.content.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
+        if (match) {
+          agentId = match[1];
+          break;
+        }
+      } else if (Array.isArray(msg.content)) {
+        for (const part of msg.content) {
+          if (part.type === 'text' && part.text) {
+            const match = part.text.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
+            if (match) {
+              agentId = match[1];
+              // Found in a message part, break inner loop
+              break;
+            }
+          }
+        }
+        if (agentId) break; // Break outer loop
+      }
+    }
+  }
+
+  if (agentId) {
+    const agentModel = await projectManager.getModelByAgentId(agentId);
+    if (agentModel) {
+      req.log.info(`Using assigned model for Agent ID ${agentId}: ${agentModel}`);
+      return agentModel;
+    }
+  }
+
   return Router!.default;
 };
 

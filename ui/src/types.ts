@@ -68,3 +68,18 @@ export interface Config {
 }
 
 export type AccessLevel = 'restricted' | 'full';
+
+export interface AgentConfig {
+  id: string;
+  name: string;
+  relativePath: string;
+  absolutePath: string;
+  model?: string;
+}
+
+export interface ProjectConfig {
+  id: string;
+  path: string;
+  name: string;
+  agents: Record<string, AgentConfig>;
+}
