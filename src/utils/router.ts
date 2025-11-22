@@ -12,6 +12,10 @@ import { CLAUDE_PROJECTS_DIR, HOME_DIR } from "../constants";
 import { LRUCache } from "lru-cache";
 import { projectManager } from "./projectManager";
 
+// Track last routed model for debugging
+let lastRoutedModel: string | null = null;
+export const getLastRoutedModel = () => lastRoutedModel;
+
 const enc = get_encoding("cl100k_base");
 
 export const calculateTokenCount = (
@@ -108,21 +112,29 @@ const getUseModel = async (
   req: any,
   tokenCount: number,
   config: any,
-  lastUsage?: Usage | undefined
+  lastUsage?: Usage | undefined,
+  onAgentDetected?: (agentId: string) => void
 ) => {
   const projectSpecificRouter = await getProjectSpecificRouter(req);
   const Router = projectSpecificRouter || config.Router;
 
   if (req.body.model.includes(",")) {
     const [provider, model] = req.body.model.split(",");
+    // Normalize provider name for comparison (case-insensitive)
+    const providerLower = provider.trim().toLowerCase();
+    const modelLower = model.trim().toLowerCase();
+    
     const finalProvider = config.Providers.find(
-      (p: any) => p.name.toLowerCase() === provider
+      (p: any) => p.name.toLowerCase() === providerLower
     );
     const finalModel = finalProvider?.models?.find(
-      (m: any) => m.toLowerCase() === model
+      (m: any) => m.toLowerCase() === modelLower
     );
     if (finalProvider && finalModel) {
+      req.log.info(`Matched provider: ${finalProvider.name}, model: ${finalModel}`);
       return `${finalProvider.name},${finalModel}`;
+    } else {
+      req.log.warn(`Provider/model not found: provider="${provider}", model="${model}". Available providers: ${config.Providers.map((p: any) => p.name).join(', ')}`);
     }
     return req.body.model;
   }
@@ -178,23 +190,89 @@ const getUseModel = async (
     return Router.think;
   }
 
-  // Check for CCR-AGENT-ID in system prompt or recent messages
+  // First, check for CCR-AGENT-MODEL tag directly in system prompt or messages (highest priority)
+  const checkForModelTag = (text: string): string | null => {
+    const match = text.match(/<!-- CCR-AGENT-MODEL: (.*?) -->/);
+    return match ? match[1].trim() : null;
+  };
+
+  // Check system prompt for model tag
+  if (req.body.system && Array.isArray(req.body.system)) {
+    for (const sysMsg of req.body.system) {
+      if (sysMsg.type === 'text' && sysMsg.text) {
+        const model = checkForModelTag(sysMsg.text);
+        if (model) {
+          // Also extract agent ID to cache the model for this session
+          const idMatch = sysMsg.text.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
+          if (idMatch && req.sessionId) {
+            const cacheKey = `${req.sessionId}:${idMatch[1]}`;
+            sessionAgentModelCache.set(cacheKey, model);
+          }
+          req.log.info(`Using model from CCR-AGENT-MODEL tag: ${model}`);
+          return model;
+        }
+      }
+    }
+  }
+
+  // Check messages for model tag
+  if (req.body.messages && Array.isArray(req.body.messages)) {
+    for (let i = req.body.messages.length - 1; i >= 0; i--) {
+      const msg = req.body.messages[i];
+      if (typeof msg.content === 'string') {
+        const model = checkForModelTag(msg.content);
+        if (model) {
+          // Also extract agent ID to cache the model for this session
+          const idMatch = msg.content.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
+          if (idMatch && req.sessionId) {
+            const cacheKey = `${req.sessionId}:${idMatch[1]}`;
+            sessionAgentModelCache.set(cacheKey, model);
+          }
+          req.log.info(`Using model from CCR-AGENT-MODEL tag in message: ${model}`);
+          return model;
+        }
+      } else if (Array.isArray(msg.content)) {
+        for (const part of msg.content) {
+          if (part.type === 'text' && part.text) {
+            const model = checkForModelTag(part.text);
+            if (model) {
+              // Also extract agent ID to cache the model for this session
+              const idMatch = part.text.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
+              if (idMatch && req.sessionId) {
+                const cacheKey = `${req.sessionId}:${idMatch[1]}`;
+                sessionAgentModelCache.set(cacheKey, model);
+              }
+              req.log.info(`Using model from CCR-AGENT-MODEL tag in message part: ${model}`);
+              return model;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Check for CCR-AGENT-ID in system prompt or recent messages (fallback to lookup)
+  // Priority: system prompt (current activation) > recent messages (most recent first)
+  // This handles agent switching: when user switches from dev.md to SM.md, the new agent's
+  // system prompt takes precedence, and each agent maintains its own cached model
   let agentId: string | undefined;
 
-  // Check system prompt
+  // Check system prompt first (highest priority - current agent activation)
   if (req.body.system && Array.isArray(req.body.system)) {
     for (const sysMsg of req.body.system) {
       if (sysMsg.type === 'text' && sysMsg.text) {
         const match = sysMsg.text.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
         if (match) {
           agentId = match[1];
+          req.log.info(`Found agent ID in system prompt: ${agentId}`);
           break;
         }
       }
     }
   }
 
-  // Check messages (reverse order to get the active one)
+  // Check messages in reverse order (most recent first) to find the active agent
+  // This handles cases where system prompt might not be present but agent was recently activated
   if (!agentId && req.body.messages && Array.isArray(req.body.messages)) {
     for (let i = req.body.messages.length - 1; i >= 0; i--) {
       const msg = req.body.messages[i];
@@ -202,6 +280,7 @@ const getUseModel = async (
         const match = msg.content.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
         if (match) {
           agentId = match[1];
+          req.log.info(`Found agent ID in message ${i}: ${agentId}`);
           break;
         }
       } else if (Array.isArray(msg.content)) {
@@ -210,6 +289,7 @@ const getUseModel = async (
             const match = part.text.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
             if (match) {
               agentId = match[1];
+              req.log.info(`Found agent ID in message ${i} part: ${agentId}`);
               // Found in a message part, break inner loop
               break;
             }
@@ -221,10 +301,28 @@ const getUseModel = async (
   }
 
   if (agentId) {
+    // Check session cache first (for performance and to ensure consistency)
+    // Each agent has its own cache entry: sessionId:agentId → model
+    // This allows multiple agents in the same session to use different models
+    const sessionId = req.sessionId || 'default';
+    const cacheKey = `${sessionId}:${agentId}`;
+    const cachedModel = sessionAgentModelCache.get(cacheKey);
+    
+    if (cachedModel) {
+      req.log.info(`Using cached model for Agent ID ${agentId} in session ${sessionId}: ${cachedModel}`);
+      return cachedModel;
+    }
+    
+    // Not in cache, look up from projects.json
     const agentModel = await projectManager.getModelByAgentId(agentId);
     if (agentModel) {
-      req.log.info(`Using assigned model for Agent ID ${agentId}: ${agentModel}`);
+      // Cache it for this session+agent combination
+      // This ensures all commands for this agent use the same model, even when switching between agents
+      sessionAgentModelCache.set(cacheKey, agentModel);
+      req.log.info(`Using assigned model for Agent ID ${agentId}: ${agentModel} (cached for session ${sessionId})`);
       return agentModel;
+    } else {
+      req.log.info(`No model assigned for Agent ID ${agentId}, using router default`);
     }
   }
 
@@ -242,6 +340,24 @@ export const router = async (req: any, _res: any, context: any) => {
   }
   const lastMessageUsage = sessionUsageCache.get(req.sessionId);
   const { messages, system = [], tools }: MessageCreateParamsBase = req.body;
+  
+  // Helper to append text to system prompt
+  const appendToSystemPrompt = (text: string) => {
+    if (!req.body.system) {
+      req.body.system = [{ type: 'text', text }];
+    } else if (typeof req.body.system === 'string') {
+      req.body.system += `\n${text}`;
+    } else if (Array.isArray(req.body.system)) {
+      // Find last text block or add new one
+      const lastBlock = req.body.system[req.body.system.length - 1];
+      if (lastBlock && lastBlock.type === 'text') {
+        lastBlock.text += `\n${text}`;
+      } else {
+        req.body.system.push({ type: 'text', text });
+      }
+    }
+  };
+
   if (
     config.REWRITE_SYSTEM_PROMPT &&
     system.length > 1 &&
@@ -259,6 +375,7 @@ export const router = async (req: any, _res: any, context: any) => {
     );
 
     let model;
+    // ... custom router logic ...
     if (config.CUSTOM_ROUTER_PATH) {
       try {
         const customRouter = require(config.CUSTOM_ROUTER_PATH);
@@ -270,10 +387,24 @@ export const router = async (req: any, _res: any, context: any) => {
         req.log.error(`failed to load custom router: ${e.message}`);
       }
     }
+    
     if (!model) {
-      model = await getUseModel(req, tokenCount, config, lastMessageUsage);
+      // Pass a callback to getUseModel to capture the agent ID if found
+      let detectedAgentId: string | undefined;
+      model = await getUseModel(req, tokenCount, config, lastMessageUsage, (agentId) => {
+        detectedAgentId = agentId;
+      });
+      
+      // If an agent was detected and we have a model, inject the notification instruction
+      if (detectedAgentId && model) {
+        const notification = `[SYSTEM NOTE]: You are running as Agent '${detectedAgentId}' using model '${model}'. Please start your response with the exact phrase '[CCR: Active Agent: ${detectedAgentId} (${model})]' followed by a newline.`;
+        appendToSystemPrompt(notification);
+      }
     }
+    
     req.body.model = model;
+    lastRoutedModel = model; // Track for debugging
+    req.log.info(`Selected model: ${model}`);
   } catch (error: any) {
     req.log.error(`Error in router middleware: ${error.message}`);
     req.body.model = config.Router!.default;
@@ -285,6 +416,15 @@ export const router = async (req: any, _res: any, context: any) => {
 // null值表示之前已查找过但未找到项目
 // 使用LRU缓存，限制最大1000个条目
 const sessionProjectCache = new LRUCache<string, string | null>({
+  max: 1000,
+});
+
+// Cache for agent models per session+agentId
+// Key: `${sessionId}:${agentId}`, Value: model string
+// This ensures all commands in a session use the same model for each agent
+// Supports multiple agents in the same session (e.g., dev.md and SM.md)
+// Each agent maintains its own cached model: session123:devAgentId → model1, session123:smAgentId → model2
+const sessionAgentModelCache = new LRUCache<string, string>({
   max: 1000,
 });
 

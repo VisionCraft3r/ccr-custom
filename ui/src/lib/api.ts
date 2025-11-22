@@ -51,8 +51,10 @@ class ApiClient {
     this.tempApiKey = tempApiKey;
   }
 
-  // Create headers with API key authentication
-  private createHeaders(contentType: string = 'application/json'): HeadersInit {
+  // Generic fetch wrapper with base URL and authentication
+  private async apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const url = `${this.baseUrl}${endpoint}`;
+    
     const headers: Record<string, string> = {
       'Accept': 'application/json',
     };
@@ -64,55 +66,38 @@ class ApiClient {
       headers['X-API-Key'] = this.apiKey;
     }
     
-    if (contentType) {
-      headers['Content-Type'] = contentType;
+    // Only add Content-Type for non-DELETE requests or when there's a body
+    if (options.method !== 'DELETE' || options.body) {
+      headers['Content-Type'] = 'application/json';
     }
     
-    return headers;
-  }
-
-  // Generic fetch wrapper with base URL and authentication
-  private async apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const url = `${this.baseUrl}${endpoint}`;
+    // Merge with any custom headers
+    const finalHeaders: Record<string, string> = {
+      ...headers,
+      ...(options.headers as Record<string, string> || {}),
+    };
+    
+    // Remove undefined headers
+    Object.keys(finalHeaders).forEach(key => {
+      if (finalHeaders[key] === undefined) {
+        delete finalHeaders[key];
+      }
+    });
     
     const config: RequestInit = {
       ...options,
-      headers: {
-        ...this.createHeaders(),
-        ...options.headers,
-      },
+      headers: finalHeaders,
     };
     
-    try {
-      const response = await fetch(url, config);
-      
-      // Handle 401 Unauthorized responses
-      if (response.status === 401) {
-        // Remove API key when it's invalid
-        localStorage.removeItem('apiKey');
-        // Redirect to login page if not already there
-        // For memory router, we need to use the router instance
-        // We'll dispatch a custom event that the app can listen to
-        window.dispatchEvent(new CustomEvent('unauthorized'));
-        // Return a promise that never resolves to prevent further execution
-        return new Promise(() => {}) as Promise<T>;
-      }
-
-      if (!response.ok) {
-        throw new Error(`API request failed: ${response.status} ${response.statusText}`);
-      }
-      
-      if (response.status === 204) {
-        return {} as T;
-      }
-      
-      const text = await response.text();
-      return text ? JSON.parse(text) : ({} as T);
-
-    } catch (error) {
-      console.error('API request error:', error);
+    const response = await fetch(url, config);
+    
+    if (!response.ok) {
+      const error = new Error(`API request failed: ${response.status} ${response.statusText}`);
+      (error as any).response = response;
       throw error;
     }
+    
+    return response.json();
   }
 
   // GET request

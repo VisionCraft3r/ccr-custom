@@ -24,6 +24,10 @@
 - **Request/Response Transformation**: Customize requests and responses for different providers using transformers.
 - **Dynamic Model Switching**: Switch models on-the-fly within Claude Code using the `/model` command.
 - **CLI Model Management**: Manage models and providers directly from the terminal with `ccr model`.
+- **Agent-Specific Model Routing**: Assign different models to different Claude Code agents (persona files) for specialized workflows.
+- **Project Management**: Manage projects and agents through the UI, with automatic agent detection and model assignment.
+- **Session-Based Caching**: Intelligent caching ensures consistent model usage per agent across multiple requests within a session.
+- **Model Identity Reporting**: Models automatically report their active agent and assigned model in responses for verification.
 - **GitHub Actions Integration**: Trigger Claude Code tasks in your GitHub workflows.
 - **Plugin System**: Extend functionality with custom transformers.
 
@@ -282,6 +286,66 @@ ccr ui
 This will open a web-based interface where you can easily view and edit your `config.json` file.
 
 ![UI](/blog/images/ui.png)
+
+#### 4.1. Project Management
+
+The UI includes a powerful **Project Management** feature that allows you to:
+
+- **Add Projects**: Scan directories for Claude Code agent files (`.md` files in `.claude/agents/` or `.bmad/bmm/agents/` directories)
+- **List Projects**: View all registered projects with their detected agents
+- **Assign Models to Agents**: Set specific models for each agent through the UI
+- **Delete Projects**: Remove projects and automatically clean up CCR tags from agent files
+
+**How it works:**
+
+1. **Adding a Project**: 
+   - Click "Add Project" in the UI
+   - Enter the project directory path (e.g., `/Users/username/my-project`)
+   - CCR automatically scans for agent files and registers them
+
+2. **Agent Detection**:
+   - CCR looks for `.md` files in:
+     - `.claude/agents/` directory
+     - `.bmad/bmm/agents/` directory
+   - Each agent file is assigned a unique ID and tracked in `~/.claude-code-router/projects.json`
+
+3. **Model Assignment**:
+   - Select an agent from the project list
+   - Choose a model from the dropdown (or set to "default" to use router defaults)
+   - The assignment is saved both in `projects.json` and embedded in the agent's `.md` file as `<!-- CCR-AGENT-MODEL: provider,model -->`
+
+4. **Automatic Routing**:
+   - When you activate an agent in Claude Code, CCR detects the agent ID from the system prompt
+   - The router automatically selects the assigned model for that agent
+   - Model assignments are cached per session for performance
+
+5. **Cleanup**:
+   - When you delete a project, CCR automatically removes all `CCR-AGENT-ID` and `CCR-AGENT-MODEL` tags from the agent files
+
+**Example Agent File Structure:**
+
+After adding a project and assigning a model, your agent file will look like:
+
+```markdown
+# My Agent
+
+This is my agent persona...
+
+<!-- CCR-AGENT-ID: 550e8400-e29b-41d4-a716-446655440000 -->
+<!-- CCR-AGENT-MODEL: deepseek,deepseek-reasoner -->
+```
+
+**Model Identity in Responses:**
+
+When an agent with an assigned model is active, the model will automatically report its identity at the start of responses:
+
+```
+[CCR: Active Agent: 550e8400-e29b-41d4-a716-446655440000 (deepseek,deepseek-reasoner)]
+
+Your response here...
+```
+
+This makes it easy to verify that the correct model is being used for each agent.
 
 ### 5. CLI Model Management
 

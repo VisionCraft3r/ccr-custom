@@ -48,7 +48,9 @@ export function Projects() {
     if (!newProjectPath) return;
     try {
       setIsLoading(true);
-      await projectApi.addProject(newProjectPath);
+      // Sanitize path: trim whitespace and remove surrounding quotes (single or double)
+      const sanitizedPath = newProjectPath.trim().replace(/^["']|["']$/g, '');
+      await projectApi.addProject(sanitizedPath);
       setNewProjectPath('');
       await loadProjects();
       setToast({ message: 'Project added successfully', type: 'success' });
@@ -61,14 +63,22 @@ export function Projects() {
   };
 
   const handleDeleteProject = async (id: string) => {
+    const project = projects.find(p => p.id === id);
+    const projectName = project?.name || 'this project';
+    
+    if (!confirm(`Are you sure you want to delete "${projectName}"? This action cannot be undone.`)) {
+      return;
+    }
+
     try {
       setIsLoading(true);
       await projectApi.deleteProject(id);
       await loadProjects();
-      setToast({ message: 'Project deleted successfully', type: 'success' });
-    } catch (error) {
+      setToast({ message: `Project "${projectName}" deleted successfully`, type: 'success' });
+    } catch (error: any) {
       console.error('Failed to delete project:', error);
-      setToast({ message: 'Failed to delete project', type: 'error' });
+      const errorMessage = error?.message || 'Unknown error occurred';
+      setToast({ message: `Failed to delete project: ${errorMessage}`, type: 'error' });
     } finally {
       setIsLoading(false);
     }

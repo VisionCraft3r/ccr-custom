@@ -5,7 +5,7 @@ import { join } from "path";
 import fastifyStatic from "@fastify/static";
 import { readdirSync, statSync, readFileSync, writeFileSync, existsSync } from "fs";
 import { homedir } from "os";
-import {calculateTokenCount} from "./utils/router";
+import {calculateTokenCount, getLastRoutedModel} from "./utils/router";
 import { projectManager } from "./utils/projectManager";
 
 export const createServer = (config: any): Server => {
@@ -228,11 +228,23 @@ export const createServer = (config: any): Server => {
   server.app.delete("/api/projects/:id", async (req, reply) => {
     try {
       const { id } = req.params as { id: string };
+      
+      if (!id || id.trim() === '') {
+        reply.status(400).send({ error: "Project ID is required" });
+        return;
+      }
+      
+      const project = await projectManager.getProject(id);
+      if (!project) {
+        reply.status(404).send({ error: `Project with ID ${id} not found` });
+        return;
+      }
+      
       await projectManager.removeProject(id);
-      return { success: true };
+      reply.status(200).send({ success: true, message: `Project "${project.name}" deleted successfully` });
     } catch (error: any) {
       console.error("Failed to remove project:", error);
-      reply.status(500).send({ error: "Failed to remove project" });
+      reply.status(500).send({ error: error.message || "Failed to remove project" });
     }
   });
 
@@ -257,6 +269,18 @@ export const createServer = (config: any): Server => {
       console.error("Failed to set agent model:", error);
       reply.status(500).send({ error: "Failed to set agent model" });
     }
+  });
+
+  // Debug endpoint to show last routed model
+  server.app.get("/api/debug/model", async (req, reply) => {
+    const lastModel = getLastRoutedModel();
+    const currentConfig = await readConfigFile();
+    return { 
+      lastRoutedModel: lastModel || "No requests routed yet",
+      config: {
+        default: currentConfig?.Router?.default || "Not configured"
+      }
+    };
   });
 
   return server;
