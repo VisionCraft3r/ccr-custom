@@ -142,7 +142,7 @@ npm install -g @anthropic-ai/claude-code
 Then, install Claude Code Router Custom:
 
 ```shell
-npm install -g @VisionCraft3r/ccr-custom
+npm install -g @@visioncraft3r/claude-code-router-custom@1.0.0
 ```
 
 ### 2. Start the Server
