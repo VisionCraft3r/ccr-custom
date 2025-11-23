@@ -4,7 +4,7 @@
     "no": "否"
   },
   "app": {
-    "title": "Claude Code Router",
+    "title": "Claude Code Router Custom",
     "save": "保存",
     "save_and_restart": "保存并重启",
     "cancel": "取消",

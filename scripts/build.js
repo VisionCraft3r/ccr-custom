@@ -4,7 +4,7 @@ const { execSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
-console.log('Building Claude Code Router...');
+console.log('Building Claude Code Router Custom...');
 
 try {
   // Build the main CLI application

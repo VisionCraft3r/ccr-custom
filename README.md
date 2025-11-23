@@ -1,8 +1,10 @@
 ![](blog/images/claude-code-router-img.png)
 
+> **Customised by VisonCraft3r (powered by AI)**
+
 ## 🎯 Custom Version Features
 
-This is a custom version of Claude Code Router (specifically made for BMAD) with the following additional features:
+This is a custom version of Claude Code Router Custom (specifically made for BMAD) with the following additional features:
 
 ### CLI Model Management
 
@@ -92,7 +94,7 @@ This makes it easy to verify that the correct model is being used for each agent
 
 ### Activate Command (Environment Variables Setup)
 
-The `activate` command allows you to set up environment variables globally in your shell, enabling you to use the `claude` command directly or integrate Claude Code Router with applications built using the Agent SDK.
+The `activate` command allows you to set up environment variables globally in your shell, enabling you to use the `claude` command directly or integrate Claude Code Router Custom with applications built using the Agent SDK.
 
 To activate the environment variables, run:
 
@@ -102,7 +104,7 @@ eval "$(ccr activate)"
 
 This command outputs the necessary environment variables in shell-friendly format, which are then set in your current shell session. After activation, you can:
 
-- **Use `claude` command directly**: Run `claude` commands without needing to use `ccr code`. The `claude` command will automatically route requests through Claude Code Router.
+- **Use `claude` command directly**: Run `claude` commands without needing to use `ccr code`. The `claude` command will automatically route requests through Claude Code Router Custom.
 - **Integrate with Agent SDK applications**: Applications built with the Anthropic Agent SDK will automatically use the configured router and models.
 
 The `activate` command sets the following environment variables:
@@ -114,7 +116,7 @@ The `activate` command sets the following environment variables:
 - `DISABLE_COST_WARNINGS`: Disables cost warnings
 - `API_TIMEOUT_MS`: API timeout from your configuration
 
-> **Note**: Make sure the Claude Code Router service is running (`ccr start`) before using the activated environment variables. The environment variables are only valid for the current shell session. To make them persistent, you can add `eval "$(ccr activate)"` to your shell configuration file (e.g., `~/.zshrc` or `~/.bashrc`).
+> **Note**: Make sure the Claude Code Router Custom service is running (`ccr start`) before using the activated environment variables. The environment variables are only valid for the current shell session. To make them persistent, you can add `eval "$(ccr activate)"` to your shell configuration file (e.g., `~/.zshrc` or `~/.bashrc`).
 
 ---
 
@@ -137,35 +139,95 @@ First, ensure you have [Claude Code](https://docs.anthropic.com/en/docs/claude-c
 npm install -g @anthropic-ai/claude-code
 ```
 
-Then, install Claude Code Router:
+Then, install Claude Code Router Custom:
 
 ```shell
 npm install -g @musistudio/claude-code-router
 ```
 
-### 2. Configuration
+### 2. Start the Server
 
-Create and configure your `~/.claude-code-router/config.json` file. For more details, you can refer to `config.example.json`.
+Start the Claude Code Router Custom server:
+
+```shell
+ccr start
+```
+
+### 3. Set Up Agents Using the UI
+
+The easiest way to configure Claude Code Router Custom is through the web UI, which makes it simple to set up agents and assign models.
+
+#### Launch the UI
+
+```shell
+ccr ui
+```
+
+This opens a web-based interface in your browser where you can manage everything visually.
+
+![UI](/blog/images/ui.png)
+
+#### Set Up Your Projects and Agents
+
+1. **Add Your Project**: 
+   - Click "Add Project" in the UI
+   - Enter your project directory path (e.g., `/Users/username/my-project`)
+   - The UI automatically scans for agent files in `.claude/agents/` or `.bmad/bmm/agents/` directories
+
+2. **Configure Providers and Models**:
+   - Go to the "Providers" section
+   - Add your API providers (OpenRouter, DeepSeek, etc.) with their API keys
+   - Add models for each provider
+
+3. **Assign Models to Agents**:
+   - Select a project from your project list
+   - Choose an agent
+   - Assign a specific model from the dropdown
+   - The model assignment is automatically saved and will be used when that agent is active
+
+4. **Configure Router Settings**:
+   - Set default models for different scenarios (background, thinking, long context, etc.)
+   - All changes are saved automatically
+
+#### Start Using Claude Code
+
+Once your agents are set up, start Claude Code with the router:
+
+```shell
+ccr code
+```
+
+When you activate an agent in Claude Code, it will automatically use the model you assigned in the UI. The active agent and model are displayed at the start of each response for verification.
+
+> **Note**: After making changes in the UI, you may need to restart the service:
+> ```shell
+> ccr restart
+> ```
+
+### 4. Advanced Configuration
+
+For advanced users who prefer manual configuration, you can edit the `~/.claude-code-router/config.json` file directly. For more details, you can refer to `config.example.json`.
+
+#### Configuration File Structure
 
 The `config.json` file has several key sections:
 
 - **`PROXY_URL`** (optional): You can set a proxy for API requests, for example: `"PROXY_URL": "http://127.0.0.1:7890"`.
 - **`LOG`** (optional): You can enable logging by setting it to `true`. When set to `false`, no log files will be created. Default is `true`.
 - **`LOG_LEVEL`** (optional): Set the logging level. Available options are: `"fatal"`, `"error"`, `"warn"`, `"info"`, `"debug"`, `"trace"`. Default is `"debug"`.
-- **Logging Systems**: The Claude Code Router uses two separate logging systems:
+- **Logging Systems**: The Claude Code Router Custom uses two separate logging systems:
   - **Server-level logs**: HTTP requests, API calls, and server events are logged using pino in the `~/.claude-code-router/logs/` directory with filenames like `ccr-*.log`
   - **Application-level logs**: Routing decisions and business logic events are logged in `~/.claude-code-router/claude-code-router.log`
 - **`APIKEY`** (optional): You can set a secret key to authenticate requests. When set, clients must provide this key in the `Authorization` header (e.g., `Bearer your-secret-key`) or the `x-api-key` header. Example: `"APIKEY": "your-secret-key"`.
 - **`HOST`** (optional): You can set the host address for the server. If `APIKEY` is not set, the host will be forced to `127.0.0.1` for security reasons to prevent unauthorized access. Example: `"HOST": "0.0.0.0"`.
 - **`NON_INTERACTIVE_MODE`** (optional): When set to `true`, enables compatibility with non-interactive environments like GitHub Actions, Docker containers, or other CI/CD systems. This sets appropriate environment variables (`CI=true`, `FORCE_COLOR=0`, etc.) and configures stdin handling to prevent the process from hanging in automated environments. Example: `"NON_INTERACTIVE_MODE": true`.
-
 - **`Providers`**: Used to configure different model providers.
 - **`Router`**: Used to set up routing rules. `default` specifies the default model, which will be used for all requests if no other route is configured.
 - **`API_TIMEOUT_MS`**: Specifies the timeout for API calls in milliseconds.
 
 #### Environment Variable Interpolation
 
-Claude Code Router supports environment variable interpolation for secure API key management. You can reference environment variables in your `config.json` using either `$VAR_NAME` or `${VAR_NAME}` syntax:
+Claude Code Router Custom supports environment variable interpolation for secure API key management. You can reference environment variables in your `config.json` using either `$VAR_NAME` or `${VAR_NAME}` syntax:
 
 ```json
 {
@@ -184,130 +246,11 @@ Claude Code Router supports environment variable interpolation for secure API ke
 
 This allows you to keep sensitive API keys in environment variables instead of hardcoding them in configuration files. The interpolation works recursively through nested objects and arrays.
 
-Here is a comprehensive example:
+#### Claude Code 2.0+ Compatibility
 
-```json
-{
-  "APIKEY": "your-secret-key",
-  "PROXY_URL": "http://127.0.0.1:7890",
-  "LOG": true,
-  "API_TIMEOUT_MS": 600000,
-  "NON_INTERACTIVE_MODE": false,
-  "Providers": [
-    {
-      "name": "openrouter",
-      "api_base_url": "https://openrouter.ai/api/v1/chat/completions",
-      "api_key": "sk-xxx",
-      "models": [
-        "google/gemini-2.5-pro-preview",
-        "anthropic/claude-sonnet-4",
-        "anthropic/claude-3.5-sonnet",
-        "anthropic/claude-3.7-sonnet:thinking"
-      ],
-      "transformer": {
-        "use": ["openrouter"]
-      }
-    },
-    {
-      "name": "deepseek",
-      "api_base_url": "https://api.deepseek.com/chat/completions",
-      "api_key": "sk-xxx",
-      "models": ["deepseek-chat", "deepseek-reasoner"],
-      "transformer": {
-        "use": ["deepseek"],
-        "deepseek-chat": {
-          "use": ["tooluse"]
-        }
-      }
-    },
-    {
-      "name": "ollama",
-      "api_base_url": "http://localhost:11434/v1/chat/completions",
-      "api_key": "ollama",
-      "models": ["qwen2.5-coder:latest"]
-    },
-    {
-      "name": "gemini",
-      "api_base_url": "https://generativelanguage.googleapis.com/v1beta/models/",
-      "api_key": "sk-xxx",
-      "models": ["gemini-2.5-flash", "gemini-2.5-pro"],
-      "transformer": {
-        "use": ["gemini"]
-      }
-    },
-    {
-      "name": "volcengine",
-      "api_base_url": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
-      "api_key": "sk-xxx",
-      "models": ["deepseek-v3-250324", "deepseek-r1-250528"],
-      "transformer": {
-        "use": ["deepseek"]
-      }
-    },
-    {
-      "name": "modelscope",
-      "api_base_url": "https://api-inference.modelscope.cn/v1/chat/completions",
-      "api_key": "",
-      "models": ["Qwen/Qwen3-Coder-480B-A35B-Instruct", "Qwen/Qwen3-235B-A22B-Thinking-2507"],
-      "transformer": {
-        "use": [
-          [
-            "maxtoken",
-            {
-              "max_tokens": 65536
-            }
-          ],
-          "enhancetool"
-        ],
-        "Qwen/Qwen3-235B-A22B-Thinking-2507": {
-          "use": ["reasoning"]
-        }
-      }
-    },
-    {
-      "name": "dashscope",
-      "api_base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
-      "api_key": "",
-      "models": ["qwen3-coder-plus"],
-      "transformer": {
-        "use": [
-          [
-            "maxtoken",
-            {
-              "max_tokens": 65536
-            }
-          ],
-          "enhancetool"
-        ]
-      }
-    },
-    {
-      "name": "aihubmix",
-      "api_base_url": "https://aihubmix.com/v1/chat/completions",
-      "api_key": "sk-",
-      "models": [
-        "Z/glm-4.5",
-        "claude-opus-4-20250514",
-        "gemini-2.5-pro"
-      ]
-    }
-  ],
-  "Router": {
-    "default": "deepseek,deepseek-chat",
-    "background": "ollama,qwen2.5-coder:latest",
-    "think": "deepseek,deepseek-reasoner",
-    "longContext": "openrouter,google/gemini-2.5-pro-preview",
-    "longContextThreshold": 60000,
-    "webSearch": "gemini,gemini-2.5-flash"
-  }
-}
-```
+Claude Code Router Custom is fully compatible with **Claude Code 2.0.49** and later versions. Starting from Claude Code 2.0, the `--settings` flag expects a file path instead of inline JSON. CCR automatically handles this change.
 
-### 2.1. Claude Code 2.0+ Compatibility
-
-Claude Code Router is fully compatible with **Claude Code 2.0.49** and later versions. Starting from Claude Code 2.0, the `--settings` flag expects a file path instead of inline JSON. CCR automatically handles this change.
-
-#### Automatic Version Detection
+**Automatic Version Detection:**
 
 By default, CCR detects your Claude Code version and uses the appropriate method:
 
@@ -315,7 +258,7 @@ By default, CCR detects your Claude Code version and uses the appropriate method
 - **Claude Code 1.x**: Uses inline JSON (legacy mode)
 - **Unknown version**: Defaults to file-based approach
 
-#### Manual Configuration (Optional)
+**Manual Configuration (Optional):**
 
 You can override automatic detection in your `config.json`:
 
@@ -342,52 +285,18 @@ You can override automatic detection in your `config.json`:
 | `true` (default) | Automatically delete temp files after execution |
 | `false` | Keep temp files for debugging (in `/tmp` or `%TEMP%`) |
 
-#### Troubleshooting
+**Troubleshooting:**
 
-**Status line not appearing?**
+- **Status line not appearing?**
+  1. Check that `StatusLine.enabled: true` in your config
+  2. Verify Claude Code version: `claude --version`
+  3. Try forcing file mode: `"SETTINGS_MODE": "file"`
+  4. Check CCR logs: `tail -f ~/.claude-code-router/claude-code-router.log`
 
-1. Check that `StatusLine.enabled: true` in your config
-2. Verify Claude Code version: `claude --version`
-3. Try forcing file mode: `"SETTINGS_MODE": "file"`
-4. Check CCR logs: `tail -f ~/.claude-code-router/claude-code-router.log`
-
-**"Failed to create temp settings file" error?**
-
-- Ensure `/tmp` (or `%TEMP%` on Windows) is writable
-- Check disk space: `df -h /tmp`
-- Try env-only mode: `"SETTINGS_MODE": "env-only"`
-
-### 3. Running Claude Code with the Router
-
-Start Claude Code using the router:
-
-```shell
-ccr code
-```
-
-> **Note**: After modifying the configuration file, you need to restart the service for the changes to take effect:
->
-> ```shell
-> ccr restart
-> ```
-
-### 4. UI Mode
-
-For a more intuitive experience, you can use the UI mode to manage your configuration:
-
-```shell
-ccr ui
-```
-
-This will open a web-based interface where you can easily view and edit your `config.json` file.
-
-![UI](/blog/images/ui.png)
-
-#### 4.1. Project Management
-
-> **Note**: This is a custom feature. See the [Custom Version Features](#-custom-version-features) section above for detailed documentation.
-
-The UI includes a powerful **Project Management** feature for managing projects and agents. See the custom features section for complete documentation.
+- **"Failed to create temp settings file" error?**
+  - Ensure `/tmp` (or `%TEMP%` on Windows) is writable
+  - Check disk space: `df -h /tmp`
+  - Try env-only mode: `"SETTINGS_MODE": "env-only"`
 
 ### 5. CLI Model Management
 
@@ -592,7 +501,7 @@ The effect is as follows:
 
 ## 🤖 GitHub Actions
 
-Integrate Claude Code Router into your CI/CD pipeline. After setting up [Claude Code Actions](https://docs.anthropic.com/en/docs/claude-code/github-actions), modify your `.github/workflows/claude.yaml` to use the router:
+Integrate Claude Code Router Custom into your CI/CD pipeline. After setting up [Claude Code Actions](https://docs.anthropic.com/en/docs/claude-code/github-actions), modify your `.github/workflows/claude.yaml` to use the router:
 
 ```yaml
 name: Claude Code
@@ -634,7 +543,7 @@ jobs:
           EOF
         shell: bash
 
-      - name: Start Claude Code Router
+      - name: Start Claude Code Router Custom
         run: |
           nohup ~/.bun/bin/bunx @musistudio/claude-code-router@1.0.8 start &
         shell: bash
@@ -660,4 +569,4 @@ This setup allows for interesting automations, like running tasks during off-pea
 
 ## the original creator of the Claude code Router
 
-Original Claude Code Router : https://github.com/musistudio/claude-code-router 
+Original Claude Code Router Custom : https://github.com/musistudio/claude-code-router 
