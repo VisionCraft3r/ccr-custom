@@ -1,7 +1,7 @@
 {
-  "name": "@musistudio/claude-code-router",
-  "version": "1.0.73",
-  "description": "Use Claude Code without an Anthropics account and route it to another LLM provider",
+  "name": "@visioncraft3r/claude-code-router-custom",
+  "version": "2.0.0-alpha",
+  "description": "Custom version of Claude Code Router with BMAD-specific features: automatic agent detection, project management UI, and per-agent model assignment",
   "bin": {
     "ccr": "dist/cli.js"
   },
@@ -14,10 +14,18 @@
     "code",
     "router",
     "llm",
-    "anthropic"
+    "anthropic",
+    "bmad",
+    "agent",
+    "model-routing"
   ],
-  "author": "musistudio",
+  "author": "VisonCraft3r",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/VisionCraft3r/ccr-custom.git"
+  },
+  "homepage": "https://github.com/VisionCraft3r/ccr-custom#readme",
   "dependencies": {
     "@fastify/static": "^8.2.0",
     "@inquirer/prompts": "^5.0.0",

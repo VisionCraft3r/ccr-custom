@@ -38,7 +38,7 @@ async function initializeClaudeConfig() {
       autoUpdaterStatus: "enabled",
       userID,
       hasCompletedOnboarding: true,
-      lastOnboardingVersion: "1.0.17",
+      lastOnboardingVersion: "2.0.0-alpha",
       projects: {},
     };
     await writeFile(configPath, JSON.stringify(configContent, null, 2));
