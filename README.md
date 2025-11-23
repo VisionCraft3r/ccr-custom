@@ -142,7 +142,7 @@ npm install -g @anthropic-ai/claude-code
 Then, install Claude Code Router Custom:
 
 ```shell
-npm install -g @musistudio/claude-code-router
+npm install -g @VisionCraft3r/ccr-custom
 ```
 
 ### 2. Start the Server
