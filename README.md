@@ -17,17 +17,130 @@
 
 ![](blog/images/claude-code.png)
 
+## 🎯 Custom Version Features
+
+This is a custom version of Claude Code Router with the following additional features:
+
+### CLI Model Management
+
+Manage models and providers directly from the terminal with `ccr model`:
+
+```shell
+ccr model
+```
+![](blog/images/models.gif)
+
+This command provides an interactive interface to:
+
+- View current configuration
+- See all configured models (default, background, think, longContext, webSearch, image)
+- Switch models: Quickly change which model is used for each router type
+- Add new models: Add models to existing providers
+- Create new providers: Set up complete provider configurations including:
+   - Provider name and API endpoint
+   - API key
+   - Available models
+   - Transformer configuration with support for:
+     - Multiple transformers (openrouter, deepseek, gemini, etc.)
+     - Transformer options (e.g., maxtoken with custom limits)
+     - Provider-specific routing (e.g., OpenRouter provider preferences)
+
+The CLI tool validates all inputs and provides helpful prompts to guide you through the configuration process, making it easy to manage complex setups without editing JSON files manually.
+
+### Project Management
+
+The UI includes a powerful **Project Management** feature that allows you to:
+
+- **Add Projects**: Scan directories for Claude Code agent files (`.md` files in `.claude/agents/` or `.bmad/bmm/agents/` directories)
+- **List Projects**: View all registered projects with their detected agents
+- **Assign Models to Agents**: Set specific models for each agent through the UI
+- **Delete Projects**: Remove projects and automatically clean up CCR tags from agent files
+
+**How it works:**
+
+1. **Adding a Project**: 
+   - Click "Add Project" in the UI
+   - Enter the project directory path (e.g., `/Users/username/my-project`)
+   - CCR automatically scans for agent files and registers them
+
+2. **Agent Detection**:
+   - CCR looks for `.md` files in:
+     - `.claude/agents/` directory
+     - `.bmad/bmm/agents/` directory
+   - Each agent file is assigned a unique ID and tracked in `~/.claude-code-router/projects.json`
+
+3. **Model Assignment**:
+   - Select an agent from the project list
+   - Choose a model from the dropdown (or set to "default" to use router defaults)
+   - The assignment is saved both in `projects.json` and embedded in the agent's `.md` file as `<!-- CCR-AGENT-MODEL: provider,model -->`
+
+4. **Automatic Routing**:
+   - When you activate an agent in Claude Code, CCR detects the agent ID from the system prompt
+   - The router automatically selects the assigned model for that agent
+   - Model assignments are cached per session for performance
+
+5. **Cleanup**:
+   - When you delete a project, CCR automatically removes all `CCR-AGENT-ID` and `CCR-AGENT-MODEL` tags from the agent files
+
+**Example Agent File Structure:**
+
+After adding a project and assigning a model, your agent file will look like:
+
+```markdown
+# My Agent
+
+This is my agent persona...
+
+<!-- CCR-AGENT-ID: 550e8400-e29b-41d4-a716-446655440000 -->
+<!-- CCR-AGENT-MODEL: deepseek,deepseek-reasoner -->
+```
+
+**Model Identity in Responses:**
+
+When an agent with an assigned model is active, the model will automatically report its identity at the start of responses:
+
+```
+[CCR: Active Agent: 550e8400-e29b-41d4-a716-446655440000 (deepseek,deepseek-reasoner)]
+
+Your response here...
+```
+
+This makes it easy to verify that the correct model is being used for each agent.
+
+### Activate Command (Environment Variables Setup)
+
+The `activate` command allows you to set up environment variables globally in your shell, enabling you to use the `claude` command directly or integrate Claude Code Router with applications built using the Agent SDK.
+
+To activate the environment variables, run:
+
+```shell
+eval "$(ccr activate)"
+```
+
+This command outputs the necessary environment variables in shell-friendly format, which are then set in your current shell session. After activation, you can:
+
+- **Use `claude` command directly**: Run `claude` commands without needing to use `ccr code`. The `claude` command will automatically route requests through Claude Code Router.
+- **Integrate with Agent SDK applications**: Applications built with the Anthropic Agent SDK will automatically use the configured router and models.
+
+The `activate` command sets the following environment variables:
+
+- `ANTHROPIC_AUTH_TOKEN`: API key from your configuration
+- `ANTHROPIC_BASE_URL`: The local router endpoint (default: `http://127.0.0.1:3456`)
+- `NO_PROXY`: Set to `127.0.0.1` to prevent proxy interference
+- `DISABLE_TELEMETRY`: Disables telemetry
+- `DISABLE_COST_WARNINGS`: Disables cost warnings
+- `API_TIMEOUT_MS`: API timeout from your configuration
+
+> **Note**: Make sure the Claude Code Router service is running (`ccr start`) before using the activated environment variables. The environment variables are only valid for the current shell session. To make them persistent, you can add `eval "$(ccr activate)"` to your shell configuration file (e.g., `~/.zshrc` or `~/.bashrc`).
+
+---
+
 ## ✨ Features
 
 - **Model Routing**: Route requests to different models based on your needs (e.g., background tasks, thinking, long context).
 - **Multi-Provider Support**: Supports various model providers like OpenRouter, DeepSeek, Ollama, Gemini, Volcengine, and SiliconFlow.
 - **Request/Response Transformation**: Customize requests and responses for different providers using transformers.
 - **Dynamic Model Switching**: Switch models on-the-fly within Claude Code using the `/model` command.
-- **CLI Model Management**: Manage models and providers directly from the terminal with `ccr model`.
-- **Agent-Specific Model Routing**: Assign different models to different Claude Code agents (persona files) for specialized workflows.
-- **Project Management**: Manage projects and agents through the UI, with automatic agent detection and model assignment.
-- **Session-Based Caching**: Intelligent caching ensures consistent model usage per agent across multiple requests within a session.
-- **Model Identity Reporting**: Models automatically report their active agent and assigned model in responses for verification.
 - **GitHub Actions Integration**: Trigger Claude Code tasks in your GitHub workflows.
 - **Plugin System**: Extend functionality with custom transformers.
 
@@ -289,115 +402,21 @@ This will open a web-based interface where you can easily view and edit your `co
 
 #### 4.1. Project Management
 
-The UI includes a powerful **Project Management** feature that allows you to:
+> **Note**: This is a custom feature. See the [Custom Version Features](#-custom-version-features) section above for detailed documentation.
 
-- **Add Projects**: Scan directories for Claude Code agent files (`.md` files in `.claude/agents/` or `.bmad/bmm/agents/` directories)
-- **List Projects**: View all registered projects with their detected agents
-- **Assign Models to Agents**: Set specific models for each agent through the UI
-- **Delete Projects**: Remove projects and automatically clean up CCR tags from agent files
-
-**How it works:**
-
-1. **Adding a Project**: 
-   - Click "Add Project" in the UI
-   - Enter the project directory path (e.g., `/Users/username/my-project`)
-   - CCR automatically scans for agent files and registers them
-
-2. **Agent Detection**:
-   - CCR looks for `.md` files in:
-     - `.claude/agents/` directory
-     - `.bmad/bmm/agents/` directory
-   - Each agent file is assigned a unique ID and tracked in `~/.claude-code-router/projects.json`
-
-3. **Model Assignment**:
-   - Select an agent from the project list
-   - Choose a model from the dropdown (or set to "default" to use router defaults)
-   - The assignment is saved both in `projects.json` and embedded in the agent's `.md` file as `<!-- CCR-AGENT-MODEL: provider,model -->`
-
-4. **Automatic Routing**:
-   - When you activate an agent in Claude Code, CCR detects the agent ID from the system prompt
-   - The router automatically selects the assigned model for that agent
-   - Model assignments are cached per session for performance
-
-5. **Cleanup**:
-   - When you delete a project, CCR automatically removes all `CCR-AGENT-ID` and `CCR-AGENT-MODEL` tags from the agent files
-
-**Example Agent File Structure:**
-
-After adding a project and assigning a model, your agent file will look like:
-
-```markdown
-# My Agent
-
-This is my agent persona...
-
-<!-- CCR-AGENT-ID: 550e8400-e29b-41d4-a716-446655440000 -->
-<!-- CCR-AGENT-MODEL: deepseek,deepseek-reasoner -->
-```
-
-**Model Identity in Responses:**
-
-When an agent with an assigned model is active, the model will automatically report its identity at the start of responses:
-
-```
-[CCR: Active Agent: 550e8400-e29b-41d4-a716-446655440000 (deepseek,deepseek-reasoner)]
-
-Your response here...
-```
-
-This makes it easy to verify that the correct model is being used for each agent.
+The UI includes a powerful **Project Management** feature for managing projects and agents. See the custom features section for complete documentation.
 
 ### 5. CLI Model Management
 
-For users who prefer terminal-based workflows, you can use the interactive CLI model selector:
+> **Note**: This is a custom feature. See the [Custom Version Features](#-custom-version-features) section above for detailed documentation.
 
-```shell
-ccr model
-```
-![](blog/images/models.gif)
-
-This command provides an interactive interface to:
-
-- View current configuration:
-- See all configured models (default, background, think, longContext, webSearch, image)
-- Switch models: Quickly change which model is used for each router type
-- Add new models: Add models to existing providers
-- Create new providers: Set up complete provider configurations including:
-   - Provider name and API endpoint
-   - API key
-   - Available models
-   - Transformer configuration with support for:
-     - Multiple transformers (openrouter, deepseek, gemini, etc.)
-     - Transformer options (e.g., maxtoken with custom limits)
-     - Provider-specific routing (e.g., OpenRouter provider preferences)
-
-The CLI tool validates all inputs and provides helpful prompts to guide you through the configuration process, making it easy to manage complex setups without editing JSON files manually.
+For users who prefer terminal-based workflows, you can use the interactive CLI model selector with `ccr model`. See the custom features section for complete documentation.
 
 ### 6. Activate Command (Environment Variables Setup)
 
-The `activate` command allows you to set up environment variables globally in your shell, enabling you to use the `claude` command directly or integrate Claude Code Router with applications built using the Agent SDK.
+> **Note**: This is a custom feature. See the [Custom Version Features](#-custom-version-features) section above for detailed documentation.
 
-To activate the environment variables, run:
-
-```shell
-eval "$(ccr activate)"
-```
-
-This command outputs the necessary environment variables in shell-friendly format, which are then set in your current shell session. After activation, you can:
-
-- **Use `claude` command directly**: Run `claude` commands without needing to use `ccr code`. The `claude` command will automatically route requests through Claude Code Router.
-- **Integrate with Agent SDK applications**: Applications built with the Anthropic Agent SDK will automatically use the configured router and models.
-
-The `activate` command sets the following environment variables:
-
-- `ANTHROPIC_AUTH_TOKEN`: API key from your configuration
-- `ANTHROPIC_BASE_URL`: The local router endpoint (default: `http://127.0.0.1:3456`)
-- `NO_PROXY`: Set to `127.0.0.1` to prevent proxy interference
-- `DISABLE_TELEMETRY`: Disables telemetry
-- `DISABLE_COST_WARNINGS`: Disables cost warnings
-- `API_TIMEOUT_MS`: API timeout from your configuration
-
-> **Note**: Make sure the Claude Code Router service is running (`ccr start`) before using the activated environment variables. The environment variables are only valid for the current shell session. To make them persistent, you can add `eval "$(ccr activate)"` to your shell configuration file (e.g., `~/.zshrc` or `~/.bashrc`).
+The `activate` command allows you to set up environment variables globally in your shell. See the custom features section for complete documentation.
 
 #### Providers
 
