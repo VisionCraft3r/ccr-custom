@@ -1,6 +1,6 @@
 {
   "LOG": true,
-  "CLAUDE_PATH": "/Users/jinhuilee/.claude/local/claude",
+  "CLAUDE_PATH": "/Users/username/.claude/local/claude",
   "HOST": "127.0.0.1",
   "PORT": 8080,
   "APIKEY": "1",
