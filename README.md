@@ -2,7 +2,7 @@
 
 ## 🎯 Custom Version Features
 
-This is a custom version of Claude Code Router with the following additional features:
+This is a custom version of Claude Code Router (specifically made for BMAD) with the following additional features:
 
 ### CLI Model Management
 
@@ -30,7 +30,7 @@ This command provides an interactive interface to:
 
 The CLI tool validates all inputs and provides helpful prompts to guide you through the configuration process, making it easy to manage complex setups without editing JSON files manually.
 
-### Project Management
+### Project Management BMAD
 
 The UI includes a powerful **Project Management** feature that allows you to:
 
@@ -658,18 +658,6 @@ This setup allows for interesting automations, like running tasks during off-pea
 - [Maybe We Can Do More with the Router](blog/en/maybe-we-can-do-more-with-the-route.md)
 - [GLM-4.6 Supports Reasoning and Interleaved Thinking](blog/en/glm-4.6-supports-reasoning.md)
 
-## ❤️ Support & Sponsoring the original creator of the Claude code Router
+## the original creator of the Claude code Router
 
-If you find this project helpful, please consider sponsoring its development. Your support is greatly appreciated!
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/F1F31GN2GM)
-
-[Paypal](https://paypal.me/musistudio1999)
-
-<table>
-  <tr>
-    <td><img src="/blog/images/alipay.jpg" width="200" alt="Alipay" /></td>
-    <td><img src="/blog/images/wechat.jpg" width="200" alt="WeChat Pay" /></td>
-  </tr>
-</table>
-
+Original Claude Code Router : https://github.com/musistudio/claude-code-router 
