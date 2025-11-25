@@ -241,7 +241,7 @@ Always ensure that your response reflects a clear, accurate interpretation of th
     });
   }
 
-  reqHandler(req: any, config: any) {
+  async reqHandler(req: any, reply: any, config: any): Promise<boolean> {
     // Inject system prompt
     req.body?.system?.push({
       type: "text",
@@ -298,6 +298,8 @@ Your response should consistently follow this rule whenever image-related analys
         }
       });
     });
+
+    return false;
   }
 }
 

@@ -101,12 +101,12 @@ export function Transformers() {
   };
 
   return (
-    <Card className="flex h-full flex-col rounded-lg border shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between border-b p-4">
-        <CardTitle className="text-lg">{t("transformers.title")} <span className="text-sm font-normal text-gray-500">({validTransformers.length})</span></CardTitle>
-        <Button onClick={handleAddTransformer}>{t("transformers.add")}</Button>
+    <Card className="flex h-full flex-col rounded-lg border shadow-sm bg-card/80 backdrop-blur-md">
+      <CardHeader className="flex flex-row items-center justify-between border-b p-3">
+        <CardTitle className="text-lg">{t("transformers.title")} <span className="text-sm font-normal text-muted-foreground">({validTransformers.length})</span></CardTitle>
+        <Button onClick={handleAddTransformer} size="sm" className="h-8">{t("transformers.add")}</Button>
       </CardHeader>
-      <CardContent className="flex-grow overflow-y-auto p-4">
+      <CardContent className="flex-grow overflow-y-auto p-3">
         <TransformerList
           transformers={validTransformers}
           onEdit={setEditingTransformerIndex}

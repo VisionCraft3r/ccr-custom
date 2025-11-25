@@ -1,0 +1,79 @@
+Fix CLI options and interactive menu server management - v2.0.1-alpha
+
+## Summary
+This commit fixes critical CLI functionality issues and improves the interactive
+menu's server management capabilities. The version has been bumped to 2.0.1-alpha
+to reflect these bug fixes and improvements.
+
+## CLI Fixes
+
+### Command Line Options
+- **Fixed --help flag**: Now properly recognized and exits with code 0
+  - Previously showed help but exited with error code 1
+  - Added case for `--help` in addition to `-h` and `help`
+  
+- **Fixed --version flag**: Now properly recognized and displays version
+  - Previously showed help text instead of version
+  - Added case for `--version` in addition to `-v` and `version`
+  
+- **Updated help text**: Now shows all supported flag formats
+  - `-v, --version, version` for version information
+  - `-h, --help, help` for help information
+
+### Interactive Menu Server Management
+- **Fixed Start Server (Option 1)**: 
+  - Previously called `run()` directly which blocked the interactive menu
+  - Now spawns detached background process like other commands
+  - Added proper service startup verification using `waitForService()`
+  - Uses `process.argv[1]` for correct CLI path resolution
+  
+- **Fixed Restart Server (Option 3)**:
+  - Improved service startup verification
+  - Now properly waits and verifies service actually started
+  - Uses same reliable path resolution as start command
+  
+- **Improved UI command**:
+  - Enhanced service startup verification
+  - Better error handling that returns to menu instead of exiting
+
+### Technical Improvements
+- **Added `waitForService()` function** to `cliUI.ts`:
+  - Properly polls service status with configurable timeout
+  - Waits for initial delay, then checks every 100ms
+  - Ensures service is fully ready before returning
+  
+- **Fixed path resolution**:
+  - Changed from `join(__dirname, '../cli.js')` to `process.argv[1]`
+  - Ensures correct CLI executable path in all scenarios
+  - Matches approach used in working `ccr ui` command
+
+## Version Update
+- Bumped version from `2.0.0-alpha` to `2.0.1-alpha`
+- Reflects bug fixes and stability improvements
+
+## Additional Changes
+- Updated `.gitignore` to exclude `stderr.txt`, `stdout.txt`, and `*.log` files
+- Various UI improvements and agent enhancements
+- Router and middleware improvements
+
+## Files Changed
+### Core CLI
+- `src/cli.ts`: Added `--help` and `--version` cases, fixed exit codes
+- `src/utils/cliUI.ts`: Complete rewrite of server start/restart handlers
+- `package.json`: Version bump to 2.0.1-alpha
+
+### Configuration
+- `.gitignore`: Added exclusions for debug/test files
+
+## Testing
+- Verified all CLI flags work correctly (`-h`, `--help`, `-v`, `--version`)
+- Tested interactive menu start/restart functionality
+- Confirmed service properly starts in background from all entry points
+
+## Breaking Changes
+None - this is a bug fix release.
+
+## Migration Notes
+No migration required. Users can immediately benefit from the fixed CLI options
+and improved interactive menu functionality.
+

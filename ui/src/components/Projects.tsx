@@ -172,14 +172,14 @@ export function Projects() {
 
       {/* Project List */}
       <div className="space-y-4">
-        {projects.map(project => (
-          <Card key={project.id}>
+        {projects.map((project, index) => (
+          <Card key={project.id} className="animate-fade-in-up" style={{ animationDelay: `${index * 100}ms` }}>
             <CardHeader className="flex flex-row items-center justify-between">
               <div className="flex items-center gap-2">
                 <Folder className="h-5 w-5 text-blue-500" />
                 <div>
                   <CardTitle>{project.name}</CardTitle>
-                  <p className="text-sm text-gray-500">{project.path}</p>
+                  <p className="text-sm text-muted-foreground">{project.path}</p>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -193,15 +193,15 @@ export function Projects() {
             </CardHeader>
             <CardContent>
               {Object.keys(project.agents).length === 0 ? (
-                <p className="text-sm text-gray-500 italic">No agents found. Make sure .bmad/bmm/agents/ exists and contains .md files.</p>
+                <p className="text-sm text-muted-foreground italic">No agents found. Make sure .bmad/bmm/agents/ exists and contains .md files.</p>
               ) : (
                 <div className="space-y-2">
                   {Object.values(project.agents).map((agent: AgentConfig) => (
-                    <div key={agent.id} className="flex items-center justify-between p-2 bg-gray-50 rounded border">
+                    <div key={agent.id} className="flex items-center justify-between p-2 bg-secondary/30 rounded border border-primary/10 transition-all duration-200 hover:bg-secondary/50 hover:scale-[1.02] animate-slide-in-right">
                       <div className="flex items-center gap-2">
-                        <FileCode className="h-4 w-4 text-gray-600" />
+                        <FileCode className="h-4 w-4 text-primary" />
                         <span className="font-medium">{agent.name}</span>
-                        <span className="text-xs text-gray-400 ml-2" title={agent.id}>ID: {agent.id.substring(0, 8)}...</span>
+                        <span className="text-xs text-muted-foreground ml-2" title={agent.id}>ID: {agent.id.substring(0, 8)}...</span>
                       </div>
                       <div className="w-64">
                         <Select
@@ -218,6 +218,11 @@ export function Projects() {
                             ))}
                           </SelectContent>
                         </Select>
+                        {agent.model && (agent.model.includes('cli-codex') || agent.model.includes('cli-gemini')) && (
+                          <div className="mt-2 p-2 bg-accent/20 border border-accent/40 rounded text-xs text-accent-foreground">
+                            <strong>{t("providers.cli_persona_warning_title")}:</strong> {t("providers.cli_persona_warning")}
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -230,9 +235,9 @@ export function Projects() {
 
        {/* Simple Toast */}
        {toast && (
-        <div className={`fixed bottom-4 right-4 p-4 rounded shadow-lg ${toast.type === 'error' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
+        <div className={`fixed bottom-4 right-4 p-4 rounded shadow-lg ${toast.type === 'error' ? 'bg-destructive/20 text-destructive border border-destructive/40' : 'bg-accent/20 text-accent-foreground border border-accent/40'}`}>
           {toast.message}
-          <button className="ml-2 font-bold" onClick={() => setToast(null)}>✕</button>
+          <button className="ml-2 font-bold hover:opacity-70 transition-opacity" onClick={() => setToast(null)}>✕</button>
         </div>
       )}
     </div>

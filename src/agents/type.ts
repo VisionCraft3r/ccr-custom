@@ -13,7 +13,7 @@ export interface IAgent {
 
   shouldHandle: (req: any, config: any) => boolean;
 
-  reqHandler: (req: any, config: any) => void;
+  reqHandler: (req: any, reply: any, config: any) => Promise<boolean>;
 
   resHandler?: (payload: any, config: any) => void;
 }

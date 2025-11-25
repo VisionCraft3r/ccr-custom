@@ -4,7 +4,7 @@
     "no": "No"
   },
   "app": {
-    "title": "Claude Code Router Custom",
+    "title": "NexusCr@ft",
     "save": "Save",
     "save_and_restart": "Save and Restart",
     "cancel": "Cancel",
@@ -100,7 +100,23 @@
     "api_key_required": "API Key is required",
     "name_required": "Name is required",
     "name_duplicate": "A provider with this name already exists",
-    "search": "Search providers..."
+    "search": "Search providers...",
+    "add_cli_model": "Add CLI model to providers",
+    "cli_model_added": "CLI model {model} added successfully",
+    "cli_model_already_added": "CLI model {model} is already added",
+    "cli_provider_added": "CLI provider {provider} added successfully",
+    "cli_tools": "CLI Tools",
+    "check_cli": "Check CLI",
+    "cli_installed": "Installed",
+    "cli_missing": "Missing",
+    "cli_not_installed": "Not installed",
+    "checking_cli": "Checking...",
+    "gemini_cli": "Gemini CLI",
+    "codex_cli": "Codex CLI",
+    "cli_last_checked": "Last checked: {{time}}",
+    "cli_error": "Detection error: {{message}}",
+    "cli_persona_warning": "⚠️ Note: CLI models cannot activate personas. They execute commands, not role-play. Use LLM models for persona activation.",
+    "cli_persona_warning_title": "CLI Model Limitation"
 
   },
   "router": {

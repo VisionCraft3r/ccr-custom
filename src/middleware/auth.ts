@@ -4,11 +4,21 @@ export const apiKeyAuth =
   (config: any) =>
   async (req: FastifyRequest, reply: FastifyReply, done: () => void) => {
     // Public endpoints that don't require authentication
-    if (["/", "/health"].includes(req.url) || req.url.startsWith("/ui")) {
+    if (["/", "/health"].includes(req.url) || req.url.startsWith("/ui") || req.url === "/api/detect-cli") {
       return done();
     }
 
     const apiKey = config.APIKEY;
+    
+    // Check if request is from localhost
+    const isLocalhost = 
+      req.headers.host?.includes('127.0.0.1') || 
+      req.headers.host?.includes('localhost') ||
+      req.ip === '127.0.0.1' || 
+      req.ip === '::1' ||
+      req.socket.remoteAddress === '127.0.0.1' ||
+      req.socket.remoteAddress === '::1';
+    
     if (!apiKey) {
       // If no API key is set, enable CORS for local
       const allowedOrigins = [
@@ -25,6 +35,23 @@ export const apiKeyAuth =
       return done();
     }
 
+    // For localhost connections, allow without auth for development convenience
+    if (isLocalhost) {
+      const allowedOrigins = [
+        `http://127.0.0.1:${config.PORT || 3456}`,
+        `http://localhost:${config.PORT || 3456}`,
+      ];
+      if (req.headers.origin && !allowedOrigins.includes(req.headers.origin)) {
+        reply.status(403).send("CORS not allowed for this origin");
+        return;
+      } else {
+        reply.header('Access-Control-Allow-Origin', `http://127.0.0.1:${config.PORT || 3456}`);
+        reply.header('Access-Control-Allow-Origin', `http://localhost:${config.PORT || 3456}`);
+      }
+      return done();
+    }
+
+    // For non-localhost connections, require API key
     const authHeaderValue =
       req.headers.authorization || req.headers["x-api-key"];
     const authKey: string = Array.isArray(authHeaderValue)

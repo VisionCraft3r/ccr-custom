@@ -1,10 +1,11 @@
 ![](blog/images/claude-code-router-img.png)
 
+> **NexusCr@ft - Crafting intelligent AI connections**  
 > **Customised by VisonCraft3r (powered by AI)**
 
-## 🎯 Custom Version Features
+## 🎯 NexusCr@ft Features
 
-This is a custom version of Claude Code Router Custom (specifically made for BMAD) with the following additional features:
+NexusCr@ft is an intelligent AI routing system (specifically made for BMAD) with the following features:
 
 ### CLI Model Management
 
@@ -58,6 +59,8 @@ The UI includes a powerful **Project Management** feature that allows you to:
    - Select an agent from the project list
    - Choose a model from the dropdown (or set to "default" to use router defaults)
    - The assignment is saved both in `projects.json` and embedded in the agent's `.md` file as `<!-- CCR-AGENT-MODEL: provider,model -->`
+   
+   > **⚠️ Important Note on CLI Models**: CLI models (`cli-codex`, `cli-gemini`) are command-line execution tools, not AI assistants. They **cannot** activate or role-play personas. CLI models are designed for executing code/commands, not for persona-based conversations. For persona activation, use actual LLM models (e.g., `deepseek,deepseek-reasoner` or other configured models).
 
 4. **Automatic Routing**:
    - When you activate an agent in Claude Code, CCR detects the agent ID from the system prompt
@@ -92,9 +95,111 @@ Your response here...
 
 This makes it easy to verify that the correct model is being used for each agent.
 
+#### CLI Models and Persona Activation
+
+**Important Limitation**: CLI models (`cli-codex`, `cli-gemini`) are command-line execution tools, not AI assistants. They **cannot** activate or role-play personas because:
+
+- CLI tools execute code/commands directly
+- They don't understand persona instructions or activation steps
+- They don't maintain conversational context or role-play behavior
+
+**When to Use CLI Models:**
+- Code execution tasks
+- Running scripts and commands
+- Tool execution within workflows
+- Direct command-line operations
+
+**When to Use LLM Models:**
+- Persona activation and role-playing
+- Conversational interactions
+- Complex reasoning tasks
+- Following multi-step activation instructions
+
+For BMAD persona activation, always use actual LLM models (e.g., `deepseek,deepseek-reasoner` or other configured models).
+
+#### Using CLI Agents in BMAD Workflows
+
+While CLI agents cannot activate personas, they can be strategically used within BMAD workflows for specific execution tasks. Based on the [BMAD Method framework](https://github.com/bmad-code-org/BMAD-METHOD), here are practical integration points:
+
+**1. Workflow Handler Execution**
+BMAD workflows use `exec="path/to/file.md"` handlers to execute files. CLI agents can execute these when the content is command-line instructions:
+
+```markdown
+<!-- In a BMAD agent file -->
+<menu>
+  <item name="Run Tests" exec="scripts/run-tests.md" />
+  <item name="Build Project" exec="scripts/build.md" />
+</menu>
+```
+
+When these menu items are triggered, if the assigned model is `cli-codex` or `cli-gemini`, the CLI agent will execute the commands in those files.
+
+**2. Tool Execution in Workflow Steps**
+During the **Implementation** phase, BMAD workflows often need to run development tools:
+
+- **Code Analysis**: Run linters, type checkers, or static analysis tools
+- **Testing**: Execute test suites via CLI commands
+- **Build/Deploy**: Run build scripts and deployment commands
+- **Code Generation**: Execute code generation scripts
+
+**3. Hybrid Approach: LLM + CLI**
+The optimal BMAD workflow uses both:
+
+- **LLM Models** for persona agents (Analyst, Architect, Developer, PM, etc.) that need to:
+  - Understand context and requirements
+  - Follow activation instructions
+  - Make decisions and provide guidance
+  - Role-play their specialized persona
+
+- **CLI Agents** for execution tasks that:
+  - Run specific commands or scripts
+  - Execute build/test/deploy operations
+  - Perform automated tool execution
+  - Handle direct command-line operations
+
+**Example BMAD Workflow Structure:**
+```yaml
+# .bmad/bmm/workflows/implementation.yaml
+steps:
+  - name: "Code Review"
+    agent: "developer"  # Uses LLM model (e.g., deepseek,deepseek-reasoner)
+    action: "review_code"
+    
+  - name: "Run Linter"
+    agent: "cli-executor"  # Uses cli-codex
+    exec: "npm run lint"
+    
+  - name: "Run Tests"
+    agent: "cli-executor"  # Uses cli-codex
+    exec: "npm test"
+    
+  - name: "Architecture Review"
+    agent: "architect"  # Uses LLM model
+    action: "review_architecture"
+```
+
+**4. BMAD Menu Handler Integration**
+BMAD agents have menu systems with handlers. CLI agents can be assigned to specific menu items that require command execution:
+
+```markdown
+<!-- In .bmad/bmm/agents/dev.md -->
+<menu>
+  <item name="Run Tests" exec="scripts/test.sh" model="cli-codex" />
+  <item name="Code Review" workflow="workflows/review.yaml" model="deepseek,deepseek-reasoner" />
+</menu>
+```
+
+**Best Practices:**
+- Use **LLM models** for all persona-based agents (Analyst, Architect, Developer, PM, UX Designer, etc.)
+- Use **CLI agents** only for specific execution tasks within workflows
+- Assign CLI models to menu items or workflow steps that explicitly need command execution
+- Keep persona activation and conversational interactions on LLM models
+
+The router automatically routes to the appropriate agent type based on the model assignment, enabling seamless integration of both LLM and CLI capabilities within BMAD workflows.
+
 ### Activate Command (Environment Variables Setup)
 
-The `activate` command allows you to set up environment variables globally in your shell, enabling you to use the `claude` command directly or integrate Claude Code Router Custom with applications built using the Agent SDK.
+The `activate` command allows you to set up environment variables globally in your shell, enabling you to use the `claude` command directly or integrate NexusCr@ft with applications built using the Agent SDK.
 
 To activate the environment variables, run:
 
@@ -104,7 +209,7 @@ eval "$(ccr activate)"
 
 This command outputs the necessary environment variables in shell-friendly format, which are then set in your current shell session. After activation, you can:
 
-- **Use `claude` command directly**: Run `claude` commands without needing to use `ccr code`. The `claude` command will automatically route requests through Claude Code Router Custom.
+- **Use `claude` command directly**: Run `claude` commands without needing to use `ccr code`. The `claude` command will automatically route requests through NexusCr@ft.
 - **Integrate with Agent SDK applications**: Applications built with the Anthropic Agent SDK will automatically use the configured router and models.
 
 The `activate` command sets the following environment variables:
@@ -116,7 +221,7 @@ The `activate` command sets the following environment variables:
 - `DISABLE_COST_WARNINGS`: Disables cost warnings
 - `API_TIMEOUT_MS`: API timeout from your configuration
 
-> **Note**: Make sure the Claude Code Router Custom service is running (`ccr start`) before using the activated environment variables. The environment variables are only valid for the current shell session. To make them persistent, you can add `eval "$(ccr activate)"` to your shell configuration file (e.g., `~/.zshrc` or `~/.bashrc`).
+> **Note**: Make sure the NexusCr@ft service is running (`ccr start`) before using the activated environment variables. The environment variables are only valid for the current shell session. To make them persistent, you can add `eval "$(ccr activate)"` to your shell configuration file (e.g., `~/.zshrc` or `~/.bashrc`).
 
 ---
 
@@ -139,7 +244,7 @@ First, ensure you have [Claude Code](https://docs.anthropic.com/en/docs/claude-c
 npm install -g @anthropic-ai/claude-code
 ```
 
-Then, install Claude Code Router Custom:
+Then, install NexusCr@ft:
 
 ```shell
 npm install -g @musistudio/claude-code-router
@@ -147,7 +252,7 @@ npm install -g @musistudio/claude-code-router
 
 ### 2. Start the Server
 
-Start the Claude Code Router Custom server:
+Start the NexusCr@ft server:
 
 ```shell
 ccr start
@@ -155,7 +260,7 @@ ccr start
 
 ### 3. Set Up Agents Using the UI
 
-The easiest way to configure Claude Code Router Custom is through the web UI, which makes it simple to set up agents and assign models.
+The easiest way to configure NexusCr@ft is through the web UI, which makes it simple to set up agents and assign models.
 
 #### Launch the UI
 
@@ -215,7 +320,7 @@ The `config.json` file has several key sections:
 - **`PROXY_URL`** (optional): You can set a proxy for API requests, for example: `"PROXY_URL": "http://127.0.0.1:7890"`.
 - **`LOG`** (optional): You can enable logging by setting it to `true`. When set to `false`, no log files will be created. Default is `true`.
 - **`LOG_LEVEL`** (optional): Set the logging level. Available options are: `"fatal"`, `"error"`, `"warn"`, `"info"`, `"debug"`, `"trace"`. Default is `"debug"`.
-- **Logging Systems**: The Claude Code Router Custom uses two separate logging systems:
+- **Logging Systems**: NexusCr@ft uses two separate logging systems:
   - **Server-level logs**: HTTP requests, API calls, and server events are logged using pino in the `~/.claude-code-router/logs/` directory with filenames like `ccr-*.log`
   - **Application-level logs**: Routing decisions and business logic events are logged in `~/.claude-code-router/claude-code-router.log`
 - **`APIKEY`** (optional): You can set a secret key to authenticate requests. When set, clients must provide this key in the `Authorization` header (e.g., `Bearer your-secret-key`) or the `x-api-key` header. Example: `"APIKEY": "your-secret-key"`.
@@ -227,7 +332,7 @@ The `config.json` file has several key sections:
 
 #### Environment Variable Interpolation
 
-Claude Code Router Custom supports environment variable interpolation for secure API key management. You can reference environment variables in your `config.json` using either `$VAR_NAME` or `${VAR_NAME}` syntax:
+NexusCr@ft supports environment variable interpolation for secure API key management. You can reference environment variables in your `config.json` using either `$VAR_NAME` or `${VAR_NAME}` syntax:
 
 ```json
 {
@@ -248,7 +353,7 @@ This allows you to keep sensitive API keys in environment variables instead of h
 
 #### Claude Code 2.0+ Compatibility
 
-Claude Code Router Custom is fully compatible with **Claude Code 2.0.49** and later versions. Starting from Claude Code 2.0, the `--settings` flag expects a file path instead of inline JSON. CCR automatically handles this change.
+NexusCr@ft is fully compatible with **Claude Code 2.0.49** and later versions. Starting from Claude Code 2.0, the `--settings` flag expects a file path instead of inline JSON. NexusCr@ft automatically handles this change.
 
 **Automatic Version Detection:**
 
@@ -501,7 +606,7 @@ The effect is as follows:
 
 ## 🤖 GitHub Actions
 
-Integrate Claude Code Router Custom into your CI/CD pipeline. After setting up [Claude Code Actions](https://docs.anthropic.com/en/docs/claude-code/github-actions), modify your `.github/workflows/claude.yaml` to use the router:
+Integrate NexusCr@ft into your CI/CD pipeline. After setting up [Claude Code Actions](https://docs.anthropic.com/en/docs/claude-code/github-actions), modify your `.github/workflows/claude.yaml` to use the router:
 
 ```yaml
 name: Claude Code
@@ -543,7 +648,7 @@ jobs:
           EOF
         shell: bash
 
-      - name: Start Claude Code Router Custom
+      - name: Start NexusCr@ft
         run: |
           nohup ~/.bun/bin/bunx @musistudio/claude-code-router@1.0.8 start &
         shell: bash

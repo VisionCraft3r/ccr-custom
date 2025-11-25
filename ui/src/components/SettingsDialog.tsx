@@ -21,6 +21,11 @@ interface SettingsDialogProps {
   onOpenChange: (isOpen: boolean) => void;
 }
 
+interface CliStatus {
+  installed: boolean;
+  path: string | null;
+}
+
 export function SettingsDialog({ isOpen, onOpenChange }: SettingsDialogProps) {
   const { t } = useTranslation();
   const { config, setConfig } = useConfig();

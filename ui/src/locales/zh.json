@@ -4,7 +4,7 @@
     "no": "否"
   },
   "app": {
-    "title": "Claude Code Router Custom",
+    "title": "NexusCr@ft",
     "save": "保存",
     "save_and_restart": "保存并重启",
     "cancel": "取消",
@@ -100,7 +100,23 @@
     "api_key_required": "API 密钥为必填项",
     "name_required": "名称为必填项",
     "name_duplicate": "已存在同名供应商",
-    "search": "搜索供应商..."
+    "search": "搜索供应商...",
+    "add_cli_model": "将 CLI 模型添加到供应商",
+    "cli_model_added": "CLI 模型 {model} 添加成功",
+    "cli_model_already_added": "CLI 模型 {model} 已存在",
+    "cli_provider_added": "CLI 供应商 {provider} 添加成功",
+    "cli_tools": "CLI 工具",
+    "check_cli": "检测 CLI",
+    "cli_installed": "已安装",
+    "cli_missing": "缺失",
+    "cli_not_installed": "未安装",
+    "checking_cli": "检测中...",
+    "gemini_cli": "Gemini CLI",
+    "codex_cli": "Codex CLI",
+    "cli_last_checked": "上次检测：{{time}}",
+    "cli_error": "检测错误：{{message}}",
+    "cli_persona_warning": "⚠️ 注意：CLI 模型无法激活角色。它们执行命令，不进行角色扮演。请使用 LLM 模型进行角色激活。",
+    "cli_persona_warning_title": "CLI 模型限制"
 
   },
   "router": {

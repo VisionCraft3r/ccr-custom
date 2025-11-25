@@ -7,6 +7,7 @@ import { readdirSync, statSync, readFileSync, writeFileSync, existsSync } from "
 import { homedir } from "os";
 import {calculateTokenCount, getLastRoutedModel} from "./utils/router";
 import { projectManager } from "./utils/projectManager";
+import { findExecutable } from "./utils/cliUtils";
 
 export const createServer = (config: any): Server => {
   const server = new Server(config);
@@ -268,6 +269,34 @@ export const createServer = (config: any): Server => {
     } catch (error: any) {
       console.error("Failed to set agent model:", error);
       reply.status(500).send({ error: "Failed to set agent model" });
+    }
+  });
+
+  // CLI detection endpoint
+  server.app.get("/api/detect-cli", async (req, reply) => {
+    try {
+      const [geminiPath, codexPath] = await Promise.all([
+        findExecutable("gemini"),
+        findExecutable("codex"),
+      ]);
+
+      return {
+        checkedAt: new Date().toISOString(),
+        gemini: {
+          installed: !!geminiPath,
+          path: geminiPath,
+        },
+        codex: {
+          installed: !!codexPath,
+          path: codexPath,
+        },
+      };
+    } catch (error) {
+      console.error("Failed to detect CLI tools:", error);
+      reply.status(500).send({
+        error: "Failed to detect CLI tools",
+        details: error instanceof Error ? error.message : String(error),
+      });
     }
   });
 

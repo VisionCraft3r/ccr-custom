@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { X, Trash2, Plus, Eye, EyeOff, Search, XCircle } from "lucide-react";
+import { X, Trash2, Plus, Eye, EyeOff, Search, XCircle, Check, RefreshCw } from "lucide-react";
+import { Toast } from "@/components/ui/toast";
 import { Badge } from "@/components/ui/badge";
 import { Combobox } from "@/components/ui/combobox";
 import { ComboInput } from "@/components/ui/combo-input";
@@ -22,6 +23,11 @@ import { api } from "@/lib/api";
 import type { Provider } from "@/types";
 
 interface ProviderType extends Provider {}
+
+interface CliStatus {
+  installed: boolean;
+  path: string | null;
+}
 
 export function Providers() {
   const { t } = useTranslation();
@@ -40,6 +46,17 @@ export function Providers() {
   const [nameError, setNameError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const comboInputRef = useRef<HTMLInputElement>(null);
+  const [cliStatus, setCliStatus] = useState<{
+    gemini: CliStatus | null;
+    codex: CliStatus | null;
+  }>({
+    gemini: null,
+    codex: null,
+  });
+  const [cliCheckedAt, setCliCheckedAt] = useState<string | null>(null);
+  const [cliError, setCliError] = useState<string | null>(null);
+  const [isCheckingCli, setIsCheckingCli] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null);
 
   useEffect(() => {
     const fetchProviderTemplates = async () => {
@@ -73,6 +90,35 @@ export function Providers() {
     fetchTransformers();
   }, []);
 
+  const fetchCliStatus = useCallback(async () => {
+    setIsCheckingCli(true);
+    setCliError(null);
+    try {
+      const result = await api.detectCliTools();
+      setCliStatus({
+        gemini: result.gemini,
+        codex: result.codex,
+      });
+      setCliCheckedAt(result.checkedAt || new Date().toISOString());
+    } catch (error) {
+      console.error("Failed to detect CLI tools:", error);
+      setCliStatus({
+        gemini: { installed: false, path: null },
+        codex: { installed: false, path: null },
+      });
+      setCliCheckedAt(null);
+      setCliError(
+        error instanceof Error ? error.message : String(error)
+      );
+    } finally {
+      setIsCheckingCli(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCliStatus();
+  }, [fetchCliStatus]);
+
   // Handle case where config is null or undefined
   if (!config) {
     return (
@@ -81,7 +127,7 @@ export function Providers() {
           <CardTitle className="text-lg">{t("providers.title")}</CardTitle>
         </CardHeader>
         <CardContent className="flex-grow flex items-center justify-center p-4">
-          <div className="text-gray-500">Loading providers configuration...</div>
+          <div className="text-muted-foreground">Loading providers configuration...</div>
         </CardContent>
       </Card>
     );
@@ -103,6 +149,62 @@ export function Providers() {
     }));
     setApiKeyError(null);
     setNameError(null);
+  };
+
+  const handleAddCliProvider = (cliName: "gemini" | "codex") => {
+    const modelName = `cli-${cliName}`;
+    const providerName = `${cliName.charAt(0).toUpperCase() + cliName.slice(1)} CLI`;
+    
+    // Show warning about CLI limitations
+    const confirmMessage = `${t("providers.cli_persona_warning_title")}\n\n${t("providers.cli_persona_warning")}\n\nContinue adding ${providerName}?`;
+    if (!window.confirm(confirmMessage)) {
+      return;
+    }
+    
+    // Check if provider already exists
+    const existingProvider = config.Providers.find(
+      (p) => p.name.toLowerCase() === providerName.toLowerCase()
+    );
+    
+    if (existingProvider) {
+      // If provider exists, check if model is already added
+      if (existingProvider.models?.includes(modelName)) {
+        setToast({ 
+          message: t("providers.cli_model_already_added", { model: modelName }), 
+          type: "warning" 
+        });
+        return;
+      }
+      // Add model to existing provider
+      const updatedProviders = config.Providers.map((p) => {
+        if (p.name.toLowerCase() === providerName.toLowerCase()) {
+          return {
+            ...p,
+            models: [...(p.models || []), modelName]
+          };
+        }
+        return p;
+      });
+      setConfig({ ...config, Providers: updatedProviders });
+      setToast({ 
+        message: t("providers.cli_model_added", { model: modelName }), 
+        type: "success" 
+      });
+    } else {
+      // Create new provider for CLI
+      const newProvider: ProviderType = {
+        name: providerName,
+        api_base_url: "", // CLI doesn't need API endpoint
+        api_key: "", // CLI doesn't need API key
+        models: [modelName]
+      };
+      const updatedProviders = [...config.Providers, newProvider];
+      setConfig({ ...config, Providers: updatedProviders });
+      setToast({ 
+        message: t("providers.cli_provider_added", { provider: providerName }), 
+        type: "success" 
+      });
+    }
   };
 
   const handleEditProvider = (index: number) => {
@@ -219,6 +321,60 @@ export function Providers() {
       const updatedProvider = { ...editingProviderData, [field]: value };
       setEditingProviderData(updatedProvider);
     }
+  };
+
+const renderCliBadge = (label: string, status: CliStatus | null, cliType: "gemini" | "codex") => {
+    const isChecking = status === null;
+    const title =
+      status?.path ||
+      (isChecking
+        ? t("providers.checking_cli")
+        : t("providers.cli_not_installed"));
+
+    return (
+      <div
+        key={label}
+        className="flex items-center gap-2 rounded-full border px-2 py-1 text-xs"
+        title={title}
+      >
+        <span className="font-medium">{label}</span>
+        <Badge
+          variant={
+            isChecking ? "secondary" : status?.installed ? "default" : "destructive"
+          }
+          className="flex items-center gap-1"
+        >
+          {isChecking ? (
+            <>
+              <RefreshCw className="h-3 w-3 animate-spin" />
+              {t("providers.checking_cli")}
+            </>
+          ) : status?.installed ? (
+            <>
+              <Check className="h-3 w-3" />
+              {t("providers.cli_installed")}
+            </>
+          ) : (
+            <>
+              <X className="h-3 w-3" />
+              {t("providers.cli_missing")}
+            </>
+          )}
+        </Badge>
+        {status?.installed && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-5 px-2 text-xs"
+            onClick={() => handleAddCliProvider(cliType)}
+            title={t("providers.add_cli_model")}
+          >
+            <Plus className="h-3 w-3 mr-1" />
+            {t("providers.add")}
+          </Button>
+        )}
+      </div>
+    );
   };
 
   const handleProviderTransformerChange = (_index: number, transformerPath: string) => {
@@ -521,13 +677,60 @@ export function Providers() {
   return (
     <Card className="flex h-full flex-col rounded-lg border shadow-sm">
       <CardHeader className="flex flex-col border-b p-4 gap-3">
-        <div className="flex flex-row items-center justify-between">
-          <CardTitle className="text-lg">{t("providers.title")} <span className="text-sm font-normal text-gray-500">({filteredProviders.length}/{validProviders.length})</span></CardTitle>
-          <Button onClick={handleAddProvider}>{t("providers.add")}</Button>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-row flex-wrap items-center justify-between gap-3">
+            <CardTitle className="text-lg">
+              {t("providers.title")}{" "}
+              <span className="text-sm font-normal text-muted-foreground">
+                ({filteredProviders.length}/{validProviders.length})
+              </span>
+            </CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {renderCliBadge(t("providers.gemini_cli"), cliStatus.gemini, "gemini")}
+                {renderCliBadge(t("providers.codex_cli"), cliStatus.codex, "codex")}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={fetchCliStatus}
+                disabled={isCheckingCli}
+                className="flex items-center gap-2"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${isCheckingCli ? "animate-spin" : ""}`}
+                />
+                {t("providers.check_cli")}
+              </Button>
+              <Button onClick={handleAddProvider}>{t("providers.add")}</Button>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <span>
+              {t("providers.gemini_cli")}:{" "}
+              {cliStatus.gemini?.path || t("providers.cli_not_installed")}
+            </span>
+            <span>
+              {t("providers.codex_cli")}:{" "}
+              {cliStatus.codex?.path || t("providers.cli_not_installed")}
+            </span>
+            {cliCheckedAt && (
+              <span>
+                {t("providers.cli_last_checked", {
+                  time: new Date(cliCheckedAt).toLocaleString(),
+                })}
+              </span>
+            )}
+            {cliError && (
+              <span className="text-destructive">
+                {t("providers.cli_error", { message: cliError })}
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+            <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder={t("providers.search")}
               value={searchTerm}
@@ -593,7 +796,7 @@ export function Providers() {
                   className={nameError ? "border-red-500" : ""}
                 />
                 {nameError && (
-                  <p className="text-sm text-red-500">{nameError}</p>
+                  <p className="text-sm text-destructive">{nameError}</p>
                 )}
               </div>
               <div className="space-y-2">
@@ -631,7 +834,7 @@ export function Providers() {
                   </Button>
                 </div>
                 {apiKeyError && (
-                  <p className="text-sm text-red-500">{apiKeyError}</p>
+                  <p className="text-sm text-destructive">{apiKeyError}</p>
                 )}
               </div>
               <div className="space-y-2">
@@ -704,7 +907,7 @@ export function Providers() {
                         {model}
                         <button 
                           type="button" 
-                          className="ml-1 rounded-full hover:bg-gray-200"
+                          className="ml-1 rounded-full hover:bg-accent/50 transition-colors"
                           onClick={() => editingProviderIndex !== null && handleRemoveModel(editingProviderIndex, modelIndex)}
                         >
                           <X className="h-3 w-3" />
@@ -744,7 +947,7 @@ export function Providers() {
                     {editingProvider.transformer.use.map((transformer: string | (string | Record<string, unknown> | { max_tokens: number })[], transformerIndex: number) => (
                       <div key={transformerIndex} className="border rounded-md p-3">
                         <div className="flex gap-2 items-center mb-2">
-                          <div className="flex-1 bg-gray-50 rounded p-2 text-sm">
+                          <div className="flex-1 bg-secondary/30 rounded p-2 text-sm">
                             {typeof transformer === 'string' ? transformer : Array.isArray(transformer) ? String(transformer[0]) : String(transformer)}
                           </div>
                           <Button 
@@ -761,7 +964,7 @@ export function Providers() {
                         </div>
                         
                         {/* Transformer-specific Parameters */}
-                        <div className="mt-2 pl-4 border-l-2 border-gray-200">
+                        <div className="mt-2 pl-4 border-l-2 border-primary/20">
                           <Label className="text-sm">{t("providers.transformer_parameters")}</Label>
                           <div className="space-y-2 mt-1">
                             <div className="flex gap-2">
@@ -833,7 +1036,7 @@ export function Providers() {
                               return Object.keys(params).length > 0 ? (
                                 <div className="space-y-1">
                                   {Object.entries(params).map(([key, value]) => (
-                                    <div key={key} className="flex items-center justify-between bg-gray-50 rounded p-2">
+                                    <div key={key} className="flex items-center justify-between bg-secondary/30 rounded p-2">
                                       <div className="text-sm">
                                         <span className="font-medium">{key}:</span> {String(value)}
                                       </div>
@@ -898,7 +1101,7 @@ export function Providers() {
                             {editingProvider.transformer[model].use.map((transformer: string | (string | Record<string, unknown> | { max_tokens: number })[], transformerIndex: number) => (
                               <div key={transformerIndex} className="border rounded-md p-3">
                                 <div className="flex gap-2 items-center mb-2">
-                                  <div className="flex-1 bg-gray-50 rounded p-2 text-sm">
+                                  <div className="flex-1 bg-secondary/30 rounded p-2 text-sm">
                                     {typeof transformer === 'string' ? transformer : Array.isArray(transformer) ? String(transformer[0]) : String(transformer)}
                                   </div>
                                   <Button 
@@ -915,7 +1118,7 @@ export function Providers() {
                                 </div>
                                 
                                 {/* Transformer-specific Parameters */}
-                                <div className="mt-2 pl-4 border-l-2 border-gray-200">
+                                <div className="mt-2 pl-4 border-l-2 border-primary/20">
                                   <Label className="text-sm">{t("providers.transformer_parameters")}</Label>
                                   <div className="space-y-2 mt-1">
                                     <div className="flex gap-2">
@@ -987,7 +1190,7 @@ export function Providers() {
                                       return Object.keys(params).length > 0 ? (
                                         <div className="space-y-1">
                                           {Object.entries(params).map(([key, value]) => (
-                                            <div key={key} className="flex items-center justify-between bg-gray-50 rounded p-2">
+                                            <div key={key} className="flex items-center justify-between bg-secondary/30 rounded p-2">
                                               <div className="text-sm">
                                                 <span className="font-medium">{key}:</span> {String(value)}
                                               </div>
@@ -1054,6 +1257,13 @@ export function Providers() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {toast && (
+        <Toast 
+          message={toast.message} 
+          type={toast.type} 
+          onClose={() => setToast(null)} 
+        />
+      )}
     </Card>
   );
 }

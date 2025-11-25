@@ -8,7 +8,7 @@ import {
   isServiceRunning,
   getServiceInfo,
 } from "./utils/processCheck";
-import { runModelSelector } from "./utils/modelSelector"; // ADD THIS LINE
+import { runModelSelector } from "./utils/modelSelector";
 import { activateCommand } from "./utils/activateCommand";
 import { projectManager } from "./utils/projectManager";
 import { version } from "../package.json";
@@ -16,6 +16,7 @@ import { spawn, exec } from "child_process";
 import { PID_FILE, REFERENCE_COUNT_FILE } from "./constants";
 import fs, { existsSync, readFileSync } from "fs";
 import { join } from "path";
+import { displayHeader, showMainMenu } from "./utils/cliUI";
 
 const command = process.argv[2];
 
@@ -33,8 +34,8 @@ Commands:
   project       Manage projects and agents
   activate      Output environment variables for shell integration
   ui            Open the web UI in browser
-  -v, version   Show version information
-  -h, help      Show help information
+  -v, --version, version   Show version information
+  -h, --help, help        Show help information
 
 Example:
   ccr start
@@ -338,6 +339,7 @@ async function main() {
       });
       break;
     case "-v":
+    case "--version":
     case "version":
       console.log(`claude-code-router version: ${version}`);
       break;
@@ -377,12 +379,20 @@ async function main() {
       console.log("✅ Service started successfully in the background.");
       break;
     case "-h":
+    case "--help":
     case "help":
       console.log(HELP_TEXT);
+      process.exit(0);
       break;
     default:
-      console.log(HELP_TEXT);
-      process.exit(1);
+      // If no command provided, show interactive menu
+      if (!command) {
+        await showMainMenu();
+      } else {
+        console.log(HELP_TEXT);
+        process.exit(1);
+      }
+      break;
   }
 }
 

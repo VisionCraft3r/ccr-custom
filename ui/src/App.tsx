@@ -11,7 +11,8 @@ import { LogViewer } from "@/components/LogViewer";
 import { Button } from "@/components/ui/button";
 import { useConfig } from "@/components/ConfigProvider";
 import { api } from "@/lib/api";
-import { Settings, Languages, Save, RefreshCw, FileJson, CircleArrowUp, FileText, LayoutDashboard, FolderGit2 } from "lucide-react";
+import { Settings, Languages, Save, RefreshCw, FileJson, CircleArrowUp, FileText, LayoutDashboard, FolderGit2, Moon, Sun } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Popover,
   PopoverContent,
@@ -45,6 +46,15 @@ function App() {
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [hasCheckedUpdate, setHasCheckedUpdate] = useState(false);
   const hasAutoCheckedUpdate = useRef(false);
+  const [isDark, setIsDark] = useState(() => {
+    // Check localStorage first, then default to dark
+    const saved = localStorage.getItem('theme');
+    if (saved) {
+      return saved === 'dark';
+    }
+    // Default to dark theme
+    return true;
+  });
 
   const saveConfig = async () => {
     // Handle case where config might be null or undefined
@@ -165,6 +175,26 @@ function App() {
     }
   }, [hasCheckedUpdate, isNewVersionAvailable, t]);
 
+  // Theme management - apply on mount and when changed
+  useEffect(() => {
+    const root = document.documentElement;
+    // Apply theme immediately on mount
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [isDark]);
+
+  // Save theme preference to localStorage
+  useEffect(() => {
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  }, [isDark]);
+
+  const toggleTheme = () => {
+    setIsDark(!isDark);
+  };
+
   useEffect(() => {
     const checkAuth = async () => {
       // If we already have a config, we're authenticated
@@ -246,16 +276,16 @@ function App() {
   
   if (isCheckingAuth) {
     return (
-      <div className="h-screen bg-gray-50 font-sans flex items-center justify-center">
-        <div className="text-gray-500">Loading application...</div>
+      <div className="h-screen bg-background font-sans flex items-center justify-center">
+        <div className="text-muted-foreground animate-pulse">Loading application...</div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="h-screen bg-gray-50 font-sans flex items-center justify-center">
-        <div className="text-red-500">Error: {error.message}</div>
+      <div className="h-screen bg-background font-sans flex items-center justify-center">
+        <div className="text-destructive font-semibold">Error: {error.message}</div>
       </div>
     );
   }
@@ -263,18 +293,18 @@ function App() {
   // Handle case where config is null or undefined
   if (!config) {
     return (
-      <div className="h-screen bg-gray-50 font-sans flex items-center justify-center">
-        <div className="text-gray-500">Loading configuration...</div>
+      <div className="h-screen bg-background font-sans flex items-center justify-center">
+        <div className="text-muted-foreground animate-pulse">Loading configuration...</div>
       </div>
     );
   }
 
   return (
-    <div className="h-screen bg-gray-50 font-sans">
-      <header className="flex h-16 items-center justify-between border-b bg-white px-6">
-        <h1 className="text-xl font-semibold text-gray-800">{t('app.title')}</h1>
+    <div className="h-screen bg-background font-sans animate-fade-in">
+      <header className="flex h-16 items-center justify-between border-b border-border bg-card/50 backdrop-blur-sm px-6 shadow-lg animate-fade-in-down">
+        <h1 className="text-xl font-semibold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent" style={{ WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{t('app.title')}</h1>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => setIsProjectsOpen(!isProjectsOpen)} className={`transition-all-ease hover:scale-110 ${isProjectsOpen ? 'bg-gray-100' : ''}`}>
+          <Button variant="ghost" size="icon" onClick={() => setIsProjectsOpen(!isProjectsOpen)} className={`transition-all-ease hover:scale-110 ${isProjectsOpen ? 'bg-accent/20' : ''}`}>
             <FolderGit2 className="h-5 w-5" />
           </Button>
           <Button variant="ghost" size="icon" onClick={() => setIsSettingsOpen(true)} className="transition-all-ease hover:scale-110">
@@ -285,6 +315,15 @@ function App() {
           </Button>
           <Button variant="ghost" size="icon" onClick={() => setIsLogViewerOpen(true)} className="transition-all-ease hover:scale-110">
             <FileText className="h-5 w-5" />
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={toggleTheme}
+            className="transition-all-ease hover:scale-110"
+            title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+          >
+            {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </Button>
           <Popover>
             <PopoverTrigger asChild>
@@ -341,23 +380,33 @@ function App() {
           </Button>
         </div>
       </header>
-      <main className="flex h-[calc(100vh-4rem)] gap-4 p-4 overflow-hidden">
+      <main className="flex h-[calc(100vh-3.5rem)] gap-3 p-3 overflow-hidden">
         {isProjectsOpen ? (
           <div className="w-full h-full overflow-auto">
             <Projects />
           </div>
         ) : (
           <>
-            <div className="w-3/5">
+            <div className="w-3/5 h-full overflow-hidden">
               <Providers />
             </div>
-            <div className="flex w-2/5 flex-col gap-4">
-              <div className="h-3/5">
-                <Router />
-              </div>
-              <div className="flex-1 overflow-hidden">
-                <Transformers />
-              </div>
+            <div className="w-2/5 h-full flex flex-col gap-3 overflow-hidden">
+              <Tabs defaultValue="router" className="h-full flex flex-col">
+                <div className="px-1">
+                  <TabsList className="grid w-full grid-cols-2 bg-card/50 backdrop-blur-sm border border-border/50">
+                    <TabsTrigger value="router" className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary transition-all duration-300">{t('router.title')}</TabsTrigger>
+                    <TabsTrigger value="transformers" className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary transition-all duration-300">
+                      {t('transformers.title')} <span className="ml-2 text-xs opacity-70">({config?.transformers?.length || 0})</span>
+                    </TabsTrigger>
+                  </TabsList>
+                </div>
+                <TabsContent value="router" className="flex-1 overflow-hidden mt-2 outline-none data-[state=active]:animate-fade-in">
+                  <Router />
+                </TabsContent>
+                <TabsContent value="transformers" className="flex-1 overflow-hidden mt-2 outline-none data-[state=active]:animate-fade-in">
+                  <Transformers />
+                </TabsContent>
+              </Tabs>
             </div>
           </>
         )}

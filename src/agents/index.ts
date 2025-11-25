@@ -1,4 +1,6 @@
 import { imageAgent } from './image.agent'
+import { geminiAgent } from './gemini.agent'
+import { codexAgent } from './codex.agent'
 import { IAgent } from './type';
 
 export class AgentsManager {
@@ -45,4 +47,6 @@ export class AgentsManager {
 
 const agentsManager = new AgentsManager()
 agentsManager.registerAgent(imageAgent)
+agentsManager.registerAgent(geminiAgent)
+agentsManager.registerAgent(codexAgent)
 export default agentsManager

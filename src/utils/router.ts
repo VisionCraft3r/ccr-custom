@@ -108,6 +108,32 @@ const getProjectSpecificRouter = async (req: any) => {
   return undefined; // 返回undefined表示使用原始配置
 };
 
+/**
+ * Normalize model string to handle CLI models correctly.
+ * CLI models (cli-codex, cli-gemini) should be returned as just the model name,
+ * not in "provider,model" format, since they're handled by agents, not providers.
+ */
+const normalizeModel = (model: string): string => {
+  if (!model) return model;
+  
+  // If model contains a comma, it might be in "provider,model" format
+  if (model.includes(",")) {
+    const [provider, modelName] = model.split(",");
+    const modelTrimmed = modelName.trim();
+    
+    // Special handling for CLI models - return just the model name
+    if (modelTrimmed.startsWith("cli-")) {
+      return modelTrimmed;
+    }
+    
+    // For non-CLI models, return the original format
+    return model;
+  }
+  
+  // If model doesn't contain comma, return as-is
+  return model;
+};
+
 const getUseModel = async (
   req: any,
   tokenCount: number,
@@ -118,11 +144,22 @@ const getUseModel = async (
   const projectSpecificRouter = await getProjectSpecificRouter(req);
   const Router = projectSpecificRouter || config.Router;
 
-  if (req.body.model.includes(",")) {
+  if (req.body.model && typeof req.body.model === 'string' && req.body.model.includes(",")) {
     const [provider, model] = req.body.model.split(",");
+    const providerTrimmed = provider.trim();
+    const modelTrimmed = model.trim();
+    
+    // Special handling for CLI models (cli-codex, cli-gemini, etc.)
+    // These models are handled by agents, not providers, so return just the model name
+    const normalizedModel = normalizeModel(req.body.model);
+    if (normalizedModel !== req.body.model) {
+      req.log.info(`Detected CLI model: ${normalizedModel}, returning model name only for agent handling`);
+      return normalizedModel;
+    }
+    
     // Normalize provider name for comparison (case-insensitive)
-    const providerLower = provider.trim().toLowerCase();
-    const modelLower = model.trim().toLowerCase();
+    const providerLower = providerTrimmed.toLowerCase();
+    const modelLower = modelTrimmed.toLowerCase();
     
     const finalProvider = config.Providers.find(
       (p: any) => p.name.toLowerCase() === providerLower
@@ -134,7 +171,7 @@ const getUseModel = async (
       req.log.info(`Matched provider: ${finalProvider.name}, model: ${finalModel}`);
       return `${finalProvider.name},${finalModel}`;
     } else {
-      req.log.warn(`Provider/model not found: provider="${provider}", model="${model}". Available providers: ${config.Providers.map((p: any) => p.name).join(', ')}`);
+      req.log.warn(`Provider/model not found: provider="${providerTrimmed}", model="${modelTrimmed}". Available providers: ${config.Providers.map((p: any) => p.name).join(', ')}`);
     }
     return req.body.model;
   }
@@ -202,14 +239,15 @@ const getUseModel = async (
       if (sysMsg.type === 'text' && sysMsg.text) {
         const model = checkForModelTag(sysMsg.text);
         if (model) {
+          const normalizedModel = normalizeModel(model);
           // Also extract agent ID to cache the model for this session
           const idMatch = sysMsg.text.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
           if (idMatch && req.sessionId) {
             const cacheKey = `${req.sessionId}:${idMatch[1]}`;
-            sessionAgentModelCache.set(cacheKey, model);
+            sessionAgentModelCache.set(cacheKey, normalizedModel);
           }
-          req.log.info(`Using model from CCR-AGENT-MODEL tag: ${model}`);
-          return model;
+          req.log.info(`Using model from CCR-AGENT-MODEL tag: ${normalizedModel} (original: ${model})`);
+          return normalizedModel;
         }
       }
     }
@@ -222,28 +260,30 @@ const getUseModel = async (
       if (typeof msg.content === 'string') {
         const model = checkForModelTag(msg.content);
         if (model) {
+          const normalizedModel = normalizeModel(model);
           // Also extract agent ID to cache the model for this session
           const idMatch = msg.content.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
           if (idMatch && req.sessionId) {
             const cacheKey = `${req.sessionId}:${idMatch[1]}`;
-            sessionAgentModelCache.set(cacheKey, model);
+            sessionAgentModelCache.set(cacheKey, normalizedModel);
           }
-          req.log.info(`Using model from CCR-AGENT-MODEL tag in message: ${model}`);
-          return model;
+          req.log.info(`Using model from CCR-AGENT-MODEL tag in message: ${normalizedModel} (original: ${model})`);
+          return normalizedModel;
         }
       } else if (Array.isArray(msg.content)) {
         for (const part of msg.content) {
           if (part.type === 'text' && part.text) {
             const model = checkForModelTag(part.text);
             if (model) {
+              const normalizedModel = normalizeModel(model);
               // Also extract agent ID to cache the model for this session
               const idMatch = part.text.match(/<!-- CCR-AGENT-ID: ([a-f0-9-]+) -->/);
               if (idMatch && req.sessionId) {
                 const cacheKey = `${req.sessionId}:${idMatch[1]}`;
-                sessionAgentModelCache.set(cacheKey, model);
+                sessionAgentModelCache.set(cacheKey, normalizedModel);
               }
-              req.log.info(`Using model from CCR-AGENT-MODEL tag in message part: ${model}`);
-              return model;
+              req.log.info(`Using model from CCR-AGENT-MODEL tag in message part: ${normalizedModel} (original: ${model})`);
+              return normalizedModel;
             }
           }
         }
@@ -309,18 +349,20 @@ const getUseModel = async (
     const cachedModel = sessionAgentModelCache.get(cacheKey);
     
     if (cachedModel) {
-      req.log.info(`Using cached model for Agent ID ${agentId} in session ${sessionId}: ${cachedModel}`);
-      return cachedModel;
+      const normalizedModel = normalizeModel(cachedModel);
+      req.log.info(`Using cached model for Agent ID ${agentId} in session ${sessionId}: ${normalizedModel} (original: ${cachedModel})`);
+      return normalizedModel;
     }
     
     // Not in cache, look up from projects.json
     const agentModel = await projectManager.getModelByAgentId(agentId);
     if (agentModel) {
-      // Cache it for this session+agent combination
+      const normalizedModel = normalizeModel(agentModel);
+      // Cache it for this session+agent combination (cache the normalized version)
       // This ensures all commands for this agent use the same model, even when switching between agents
-      sessionAgentModelCache.set(cacheKey, agentModel);
-      req.log.info(`Using assigned model for Agent ID ${agentId}: ${agentModel} (cached for session ${sessionId})`);
-      return agentModel;
+      sessionAgentModelCache.set(cacheKey, normalizedModel);
+      req.log.info(`Using assigned model for Agent ID ${agentId}: ${normalizedModel} (original: ${agentModel}, cached for session ${sessionId})`);
+      return normalizedModel;
     } else {
       req.log.info(`No model assigned for Agent ID ${agentId}, using router default`);
     }
@@ -402,9 +444,11 @@ export const router = async (req: any, _res: any, context: any) => {
       }
     }
     
-    req.body.model = model;
-    lastRoutedModel = model; // Track for debugging
-    req.log.info(`Selected model: ${model}`);
+    // Normalize the model (especially important for CLI models from custom routers or direct assignment)
+    const finalModel = normalizeModel(model || config.Router!.default);
+    req.body.model = finalModel;
+    lastRoutedModel = finalModel; // Track for debugging
+    req.log.info(`Selected model: ${finalModel}${finalModel !== model ? ` (normalized from: ${model})` : ''}`);
   } catch (error: any) {
     req.log.error(`Error in router middleware: ${error.message}`);
     req.body.model = config.Router!.default;

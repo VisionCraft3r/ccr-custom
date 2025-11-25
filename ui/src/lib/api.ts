@@ -16,6 +16,18 @@ interface GroupedLogsResponse {
   };
 }
 
+interface CliDetectionResult {
+  checkedAt?: string;
+  gemini: {
+    installed: boolean;
+    path: string | null;
+  };
+  codex: {
+    installed: boolean;
+    path: string | null;
+  };
+}
+
 // API Client Class for handling requests with baseUrl and apikey authentication
 class ApiClient {
   private baseUrl: string;
@@ -219,6 +231,11 @@ class ApiClient {
   // Clear logs from specific file
   async clearLogs(filePath: string): Promise<void> {
     return this.delete<void>(`/logs?file=${encodeURIComponent(filePath)}`);
+  }
+
+  // Detect CLI tools
+  async detectCliTools(): Promise<CliDetectionResult> {
+    return this.get<CliDetectionResult>('/detect-cli');
   }
 }
 

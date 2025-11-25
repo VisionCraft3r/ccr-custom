@@ -159,6 +159,11 @@ async function run(options: RunOptions = {}) {
   });
   server.addHook("preHandler", async (req, reply) => {
     if (req.url.startsWith("/v1/messages") && !req.url.startsWith("/v1/messages/count_tokens")) {
+      await router(req, reply, {
+        config,
+        event
+      });
+
       const useAgents = []
 
       for (const agent of agentsManager.getAllAgents()) {
@@ -167,7 +172,11 @@ async function run(options: RunOptions = {}) {
           useAgents.push(agent.name)
 
           // change request body
-          agent.reqHandler(req, config);
+          const handled = await agent.reqHandler(req, reply, config);
+          if (handled) {
+             // Agent fully handled the request, stop processing
+             return;
+          }
 
           // append agent tools
           if (agent.tools.size) {
@@ -188,10 +197,6 @@ async function run(options: RunOptions = {}) {
       if (useAgents.length) {
         req.agents = useAgents;
       }
-      await router(req, reply, {
-        config,
-        event
-      });
     }
   });
   server.addHook("onError", async (request, reply, error) => {
@@ -377,7 +382,14 @@ async function run(options: RunOptions = {}) {
   })
 
 
-  server.start();
+  try {
+    await server.start();
+    console.log(`✅ NexusCr@ft server started successfully on ${HOST}:${servicePort}`);
+  } catch (error: any) {
+    console.error(`❌ Failed to start server: ${error.message}`);
+    console.error(error);
+    process.exit(1);
+  }
 }
 
 export { run };

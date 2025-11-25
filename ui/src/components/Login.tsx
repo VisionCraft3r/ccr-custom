@@ -83,16 +83,16 @@ export function Login() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
-        <Card className="w-full max-w-md">
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Card className="w-full max-w-md shadow-xl">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl">{t('login.title')}</CardTitle>
+            <CardTitle className="text-2xl bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{t('login.title')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex justify-center py-8">
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
             </div>
-            <p className="text-center text-sm text-gray-500">{t('login.validating')}</p>
+            <p className="text-center text-sm text-muted-foreground">{t('login.validating')}</p>
           </CardContent>
         </Card>
       </div>
@@ -100,10 +100,10 @@ export function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-md">
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <Card className="w-full max-w-md shadow-xl">
         <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl">{t('login.title')}</CardTitle>
+          <CardTitle className="text-2xl bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{t('login.title')}</CardTitle>
           <CardDescription>
             {t('login.description')}
           </CardDescription>
@@ -120,7 +120,7 @@ export function Login() {
                 placeholder={t('login.apiKeyPlaceholder')}
               />
             </div>
-            {error && <div className="text-sm text-red-500">{error}</div>}
+            {error && <div className="text-sm text-destructive font-medium">{error}</div>}
           </CardContent>
           <CardFooter>
             <Button className="w-full" type="submit">

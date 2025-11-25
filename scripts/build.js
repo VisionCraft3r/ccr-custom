@@ -11,6 +11,17 @@ try {
   console.log('Building CLI application...');
   execSync('npx esbuild src/cli.ts --bundle --platform=node --packages=external --outfile=dist/cli.js', { stdio: 'inherit' });
   
+  // Build CLI wrappers
+  console.log('Building CLI wrappers...');
+  execSync('npx shx mkdir -p dist/wrappers', { stdio: 'inherit' });
+  const wrappers = [
+    { src: 'src/wrappers/gemini.ts', out: 'dist/wrappers/gemini.js' },
+    { src: 'src/wrappers/codex.ts', out: 'dist/wrappers/codex.js' },
+  ];
+  wrappers.forEach(({ src, out }) => {
+    execSync(`npx esbuild ${src} --bundle --platform=node --packages=external --outfile=${out}`, { stdio: 'inherit' });
+  });
+  
   // Copy the tiktoken WASM file
   console.log('Copying tiktoken WASM file...');
   execSync('npx shx cp node_modules/tiktoken/tiktoken_bg.wasm dist/tiktoken_bg.wasm', { stdio: 'inherit' });

@@ -110,6 +110,11 @@ export function ConfigProvider({ children }: ConfigProviderProps) {
         };
         
         setConfig(validConfig);
+        
+        // Auto-populate API key in localStorage if config has one and it's not already set
+        if (validConfig.APIKEY && !localStorage.getItem('apiKey')) {
+          api.setApiKey(validConfig.APIKEY);
+        }
       } catch (err) {
         console.error('Failed to fetch config:', err);
         // If we get a 401, the API client will redirect to login
