@@ -35,7 +35,11 @@ const sendOutput = (output: CodexWrapperOutput) => {
 
 const resolveArgs = (payloadArgs?: string[]) => {
   if (!payloadArgs || payloadArgs.length === 0) {
-    return ["exec"];
+    return ["exec", "--json"];
+  }
+  // If args are provided, check if --json is already included
+  if (!payloadArgs.includes("--json")) {
+    return [...payloadArgs, "--json"];
   }
   return payloadArgs;
 };
@@ -107,9 +111,36 @@ const runCodex = async () => {
       return;
     }
 
+    // Parse JSONL output to extract agent message
+    let agentMessage = "";
+    const lines = stdout.trim().split("\n").filter(line => line.trim());
+    
+    for (const line of lines) {
+      try {
+        const event = JSON.parse(line);
+        // Look for item.completed events with agent_message type
+        // Keep the last one in case there are multiple messages
+        if (event.type === "item.completed" && event.item?.type === "agent_message") {
+          agentMessage = event.item.text || "";
+        }
+        // Also check turn.completed for final message if available
+        if (event.type === "turn.completed" && event.message) {
+          agentMessage = event.message;
+        }
+      } catch (e) {
+        // Skip non-JSON lines (shouldn't happen with --json, but handle gracefully)
+        continue;
+      }
+    }
+
+    // Fallback to raw stdout if no agent message found (for backwards compatibility)
+    if (!agentMessage && stdout.trim()) {
+      agentMessage = stdout.trim();
+    }
+
     sendOutput({
       success: true,
-      response: stdout.trim(),
+      response: agentMessage,
       stderr,
       stdout,
     });

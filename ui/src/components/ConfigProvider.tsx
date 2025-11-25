@@ -106,7 +106,19 @@ export function ConfigProvider({ children }: ConfigProviderProps) {
             webSearch: '',
             image: ''
           },
-          CUSTOM_ROUTER_PATH: typeof data.CUSTOM_ROUTER_PATH === 'string' ? data.CUSTOM_ROUTER_PATH : ''
+          CUSTOM_ROUTER_PATH: typeof data.CUSTOM_ROUTER_PATH === 'string' ? data.CUSTOM_ROUTER_PATH : '',
+          CLIDelegation: data.CLIDelegation && typeof data.CLIDelegation === 'object' ? {
+            enabled: typeof data.CLIDelegation.enabled === 'boolean' ? data.CLIDelegation.enabled : false,
+            defaultCLI: (data.CLIDelegation.defaultCLI === 'codex' || data.CLIDelegation.defaultCLI === 'gemini' ? data.CLIDelegation.defaultCLI : 'codex') as 'codex' | 'gemini',
+            fallbackCLI: (data.CLIDelegation.fallbackCLI === 'codex' || data.CLIDelegation.fallbackCLI === 'gemini' ? data.CLIDelegation.fallbackCLI : 'gemini') as 'codex' | 'gemini',
+            timeout: typeof data.CLIDelegation.timeout === 'number' ? data.CLIDelegation.timeout : undefined,
+            retryOnFallback: typeof data.CLIDelegation.retryOnFallback === 'boolean' ? data.CLIDelegation.retryOnFallback : true,
+          } : {
+            enabled: false,
+            defaultCLI: 'codex' as const,
+            fallbackCLI: 'gemini' as const,
+            retryOnFallback: true,
+          }
         };
         
         setConfig(validConfig);
@@ -142,7 +154,13 @@ export function ConfigProvider({ children }: ConfigProviderProps) {
               webSearch: '',
               image: ''
             },
-            CUSTOM_ROUTER_PATH: ''
+            CUSTOM_ROUTER_PATH: '',
+            CLIDelegation: {
+              enabled: false,
+              defaultCLI: 'codex' as const,
+              fallbackCLI: 'gemini' as const,
+              retryOnFallback: true,
+            }
           });
           setError(err as Error);
         }

@@ -1,6 +1,6 @@
 {
   "name": "@visioncraft3r/nexuscraft",
-  "version": "2.0.1-alpha",
+  "version": "2.0.3-alpha",
   "description": "NexusCr@ft - Intelligent AI routing system with BMAD-specific features: automatic agent detection, project management UI, and per-agent model assignment",
   "bin": {
     "ccr": "dist/cli.js"

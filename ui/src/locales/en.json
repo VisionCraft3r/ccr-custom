@@ -116,7 +116,18 @@
     "cli_last_checked": "Last checked: {{time}}",
     "cli_error": "Detection error: {{message}}",
     "cli_persona_warning": "⚠️ Note: CLI models cannot activate personas. They execute commands, not role-play. Use LLM models for persona activation.",
-    "cli_persona_warning_title": "CLI Model Limitation"
+    "cli_persona_warning_title": "CLI Model Limitation",
+    "cli_delegation": "CLI Delegation",
+    "cli_delegation_description": "Allow LLM agents to delegate simple tasks to CLI models",
+    "default_cli": "Default CLI",
+    "fallback_cli": "Fallback CLI",
+    "cli_delegation_info_title": "How it works",
+    "cli_delegation_info": "When enabled, LLM agents can delegate simple tasks (code fixes, analysis, commands) to your chosen CLI. If the default CLI fails, it will automatically retry with the fallback CLI. Uses your Pro account quota, not API costs.",
+    "llm_helper_agent": "LLM Helper Agent",
+    "llm_helper_agent_description": "Configure which CLI tools act as your main helper and failsafe for LLM task delegation",
+    "main_cli": "Main",
+    "failsafe_cli": "Failsafe",
+    "enable": "Enable"
 
   },
   "router": {

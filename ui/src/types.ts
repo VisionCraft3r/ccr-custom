@@ -49,11 +49,20 @@ export interface StatusLineConfig {
   fontFamily?: string;
 }
 
+export interface CLIDelegationConfig {
+  enabled: boolean;
+  defaultCLI: "codex" | "gemini";
+  fallbackCLI: "codex" | "gemini";
+  timeout?: number;
+  retryOnFallback?: boolean;
+}
+
 export interface Config {
   Providers: Provider[];
   Router: RouterConfig;
   transformers: Transformer[];
   StatusLine?: StatusLineConfig;
+  CLIDelegation?: CLIDelegationConfig;
   forceUseImageAgent?: boolean;
   // Top-level settings
   LOG: boolean;

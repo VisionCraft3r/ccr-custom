@@ -116,8 +116,18 @@
     "cli_last_checked": "上次检测：{{time}}",
     "cli_error": "检测错误：{{message}}",
     "cli_persona_warning": "⚠️ 注意：CLI 模型无法激活角色。它们执行命令，不进行角色扮演。请使用 LLM 模型进行角色激活。",
-    "cli_persona_warning_title": "CLI 模型限制"
-
+    "cli_persona_warning_title": "CLI 模型限制",
+    "cli_delegation": "CLI 委托",
+    "cli_delegation_description": "允许 LLM 代理将简单任务委托给 CLI 模型",
+    "default_cli": "默认",
+    "fallback_cli": "备用",
+    "cli_delegation_info_title": "工作原理",
+    "cli_delegation_info": "启用后，LLM 代理可以将简单任务（代码修复、分析、命令）委托给您选择的 CLI。如果默认 CLI 失败，会自动使用备用 CLI 重试。使用您的专业账户配额，而非 API 费用。",
+    "llm_helper_agent": "LLM 助手代理",
+    "llm_helper_agent_description": "配置哪些 CLI 工具作为 LLM 任务委托的主要助手和备用方案",
+    "main_cli": "主要",
+    "failsafe_cli": "备用",
+    "enable": "启用"
   },
   "router": {
     "title": "路由",

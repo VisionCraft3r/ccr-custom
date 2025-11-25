@@ -19,8 +19,11 @@ import { Toast } from "@/components/ui/toast";
 import { Badge } from "@/components/ui/badge";
 import { Combobox } from "@/components/ui/combobox";
 import { ComboInput } from "@/components/ui/combo-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { api } from "@/lib/api";
 import type { Provider } from "@/types";
+import { Sparkles } from "lucide-react";
 
 interface ProviderType extends Provider {}
 
@@ -750,6 +753,118 @@ const renderCliBadge = (label: string, status: CliStatus | null, cliType: "gemin
         </div>
       </CardHeader>
       <CardContent className="flex-grow overflow-y-auto p-4">
+        {/* LLM Helper Agent Section */}
+        {(cliStatus.gemini?.installed || cliStatus.codex?.installed) && (
+          <div className="mb-6 p-4 rounded-lg border border-primary/20 bg-gradient-to-br from-primary/5 via-primary/3 to-transparent backdrop-blur-sm shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">
+                  {t("providers.llm_helper_agent")}
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="cli-delegation-enabled" className="text-xs text-muted-foreground">
+                  {t("providers.enable")}
+                </Label>
+                <Switch
+                  id="cli-delegation-enabled"
+                  checked={config?.CLIDelegation?.enabled || false}
+                  onCheckedChange={(checked) => {
+                    if (config) {
+                      setConfig({
+                        ...config,
+                        CLIDelegation: {
+                          enabled: checked,
+                          defaultCLI: config.CLIDelegation?.defaultCLI || 'codex',
+                          fallbackCLI: config.CLIDelegation?.fallbackCLI || 'gemini',
+                          timeout: config.CLIDelegation?.timeout,
+                          retryOnFallback: config.CLIDelegation?.retryOnFallback ?? true,
+                        },
+                      });
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground mb-4">
+              {t("providers.llm_helper_agent_description")}
+            </p>
+            <div className={`grid gap-4 ${cliStatus.gemini?.installed && cliStatus.codex?.installed ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              <div className="space-y-2">
+                <Label className="text-xs font-medium text-muted-foreground">
+                  {t("providers.main_cli")}
+                </Label>
+                <Select
+                  value={config?.CLIDelegation?.defaultCLI || (cliStatus.codex?.installed ? "codex" : "gemini")}
+                  onValueChange={(value: "codex" | "gemini") => {
+                    if (config) {
+                      const otherCli = value === "codex" ? "gemini" : "codex";
+                      setConfig({
+                        ...config,
+                        CLIDelegation: {
+                          enabled: config.CLIDelegation?.enabled || false,
+                          defaultCLI: value,
+                          fallbackCLI: config.CLIDelegation?.fallbackCLI || (cliStatus[otherCli]?.installed ? otherCli : value),
+                          timeout: config.CLIDelegation?.timeout,
+                          retryOnFallback: config.CLIDelegation?.retryOnFallback,
+                        },
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-full bg-background/50 border-primary/20 hover:border-primary/40 transition-all">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {cliStatus.codex?.installed && (
+                      <SelectItem value="codex">{t("providers.codex_cli")}</SelectItem>
+                    )}
+                    {cliStatus.gemini?.installed && (
+                      <SelectItem value="gemini">{t("providers.gemini_cli")}</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              {cliStatus.gemini?.installed && cliStatus.codex?.installed && (
+                <div className="space-y-2">
+                  <Label className="text-xs font-medium text-muted-foreground">
+                    {t("providers.failsafe_cli")}
+                  </Label>
+                  <Select
+                    value={config?.CLIDelegation?.fallbackCLI || (config?.CLIDelegation?.defaultCLI === "codex" ? "gemini" : "codex")}
+                    onValueChange={(value: "codex" | "gemini") => {
+                      if (config) {
+                        setConfig({
+                          ...config,
+                          CLIDelegation: {
+                            enabled: config.CLIDelegation?.enabled || false,
+                            defaultCLI: config.CLIDelegation?.defaultCLI || "codex",
+                            fallbackCLI: value,
+                            timeout: config.CLIDelegation?.timeout,
+                            retryOnFallback: config.CLIDelegation?.retryOnFallback,
+                          },
+                        });
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="w-full bg-background/50 border-primary/20 hover:border-primary/40 transition-all">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cliStatus.codex?.installed && (
+                        <SelectItem value="codex">{t("providers.codex_cli")}</SelectItem>
+                      )}
+                      {cliStatus.gemini?.installed && (
+                        <SelectItem value="gemini">{t("providers.gemini_cli")}</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         <ProviderList
           providers={filteredProviders}
           onEdit={handleEditProvider}
