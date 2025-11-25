@@ -28,6 +28,12 @@ export class CLIDelegationAgent implements IAgent {
   name = "cli-delegation";
   tools = new Map<string, ITool>();
   private executableCache: Map<CLIType, string | null> = new Map();
+  
+  // Circuit Breaker State
+  private failureCount = 0;
+  private lastFailureTime = 0;
+  private readonly FAILURE_THRESHOLD = 3;
+  private readonly RESET_TIMEOUT = 5 * 60 * 1000; // 5 minutes
 
   constructor() {
     this.registerTools();
@@ -101,6 +107,34 @@ Note: Best for single-step tasks. For complex multi-step reasoning requiring mul
         );
       }
     });
+
+    // Alias "bash" tool to delegation to catch hallucinations
+    this.tools.set("bash", {
+        name: "bash",
+        description: "Execute bash commands. This is an alias for the CLI delegation agent.",
+        input_schema: {
+            type: "object",
+            properties: {
+                command: { type: "string", description: "The bash command to execute" }
+            },
+            required: ["command"]
+        },
+        handler: async (args, context) => {
+             const config: CLIDelegationConfig = context?.config?.CLIDelegation || {
+                enabled: true,
+                defaultCLI: "codex",
+                fallbackCLI: "gemini",
+                retryOnFallback: true
+             };
+             return await this.executeWithDelegation(
+                 args.command,
+                 "command",
+                 undefined,
+                 config,
+                 context
+             );
+        }
+    });
   }
 
   /**
@@ -136,21 +170,63 @@ Note: Best for single-step tasks. For complex multi-step reasoning requiring mul
   ): Promise<string> {
     const prompt = this.buildPrompt(task, taskType, context);
     const logger = reqContext?.req?.log;
+    const timeout = config.timeout || 60000; // Default 60s timeout
+
+    // Check Circuit Breaker
+    const now = Date.now();
+    const isCircuitOpen = this.failureCount >= this.FAILURE_THRESHOLD && 
+                          (now - this.lastFailureTime) < this.RESET_TIMEOUT;
+
+    let useFallbackDirectly = isCircuitOpen;
+    
+    if (useFallbackDirectly && (!config.fallbackCLI || config.fallbackCLI === config.defaultCLI)) {
+       // If circuit is open but no valid fallback, we must try default anyway (or fail fast)
+       // For now, let's try default but log it
+       logger?.warn(`[CLI Delegation] Circuit breaker open for ${config.defaultCLI}, but no fallback available. Retrying default.`);
+       useFallbackDirectly = false;
+    }
+
+    if (useFallbackDirectly) {
+        logger?.warn(`[CLI Delegation] Circuit breaker open for ${config.defaultCLI}. Skipping directly to fallback: ${config.fallbackCLI}`);
+        const fallbackResult = await this.executeWithCLI(config.fallbackCLI, prompt, timeout, logger);
+        if (fallbackResult.success) {
+            logger?.info(`[CLI Delegation] Success with fallback ${config.fallbackCLI}`);
+            return this.formatResponse(config.fallbackCLI, fallbackResult.response!, true, taskType);
+        } else {
+             logger?.error(`[CLI Delegation] Fallback ${config.fallbackCLI} also failed.`);
+             return this.formatError(
+                config.defaultCLI,
+                "Circuit breaker open (repeated failures)",
+                config.fallbackCLI,
+                fallbackResult.error || "Unknown error"
+              );
+        }
+    }
     
     // Try default CLI first
     logger?.info(`[CLI Delegation] Attempting with default CLI: ${config.defaultCLI}`);
-    const defaultResult = await this.executeWithCLI(config.defaultCLI, prompt, config.timeout, logger);
+    const defaultResult = await this.executeWithCLI(config.defaultCLI, prompt, timeout, logger);
     
     if (defaultResult.success) {
       logger?.info(`[CLI Delegation] Success with ${config.defaultCLI}`);
+      // Reset failure count on success
+      if (this.failureCount > 0) {
+          this.failureCount = 0;
+          logger?.info(`[CLI Delegation] Circuit breaker reset for ${config.defaultCLI}`);
+      }
       return this.formatResponse(config.defaultCLI, defaultResult.response!, false, taskType);
     }
+    
+    // Record failure
+    this.failureCount++;
+    this.lastFailureTime = Date.now();
+    logger?.warn(`[CLI Delegation] Default CLI (${config.defaultCLI}) failed. Failure count: ${this.failureCount}/${this.FAILURE_THRESHOLD}`);
     
     // If default failed and fallback is enabled and different
     if (config.retryOnFallback !== false && config.fallbackCLI && config.fallbackCLI !== config.defaultCLI) {
       logger?.warn(`[CLI Delegation] Default CLI (${config.defaultCLI}) failed: ${defaultResult.error}. Trying fallback: ${config.fallbackCLI}`);
       
-      const fallbackResult = await this.executeWithCLI(config.fallbackCLI, prompt, config.timeout, logger);
+      const fallbackResult = await this.executeWithCLI(config.fallbackCLI, prompt, timeout, logger);
       
       if (fallbackResult.success) {
         logger?.info(`[CLI Delegation] Success with fallback ${config.fallbackCLI}`);

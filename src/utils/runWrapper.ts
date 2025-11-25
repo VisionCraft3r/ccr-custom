@@ -31,7 +31,8 @@ const getWrapperPath = (name: string) => {
 
 export const runWrapper = async <TInput extends Record<string, unknown>>(
   name: string,
-  payload: TInput
+  payload: TInput,
+  timeout?: number
 ): Promise<WrapperResult> => {
   const wrapperPath = getWrapperPath(name);
 
@@ -39,6 +40,15 @@ export const runWrapper = async <TInput extends Record<string, unknown>>(
     const child = spawn(process.execPath, [wrapperPath], {
       stdio: ["pipe", "pipe", "pipe"],
     });
+
+    let timer: NodeJS.Timeout | null = null;
+
+    if (timeout) {
+      timer = setTimeout(() => {
+        child.kill();
+        reject(new Error(`Wrapper "${name}" timed out after ${timeout}ms`));
+      }, timeout);
+    }
 
     let stdout = "";
     let stderr = "";
@@ -52,6 +62,7 @@ export const runWrapper = async <TInput extends Record<string, unknown>>(
     });
 
     child.on("error", (error) => {
+      if (timer) clearTimeout(timer);
       reject(error);
     });
 
@@ -59,6 +70,7 @@ export const runWrapper = async <TInput extends Record<string, unknown>>(
     child.stdin.end();
 
     child.on("close", (code) => {
+      if (timer) clearTimeout(timer);
       if (!stdout.trim()) {
         if (code === 0) {
           resolve({ success: true });
